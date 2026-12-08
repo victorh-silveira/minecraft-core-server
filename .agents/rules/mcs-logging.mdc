@@ -4,15 +4,81 @@ globs: app/src/**/*.py
 alwaysApply: false
 ---
 
-# Regra: Logging Semantico e Telemetria
+# Logging Semantico e Telemetria — Minecraft Core Server
 
-O registro de logs no sistema segue um modelo semantico estrito para garantir rastreabilidade em producao sem poluir o console nem expor informacoes sensiveis.
+Contrato operacional obrigatorio para emissao de logs, telemetria estruturada e protecao de informacoes sensiveis em `app/src/**/*.py` no repositorio **Minecraft Core Server**. Toda instrumentacao de observabilidade deve garantir rastreabilidade em producao com economia de saida e isolamento de segredos, em conformidade com `AGENTS.md`, `docs/engineering-logging.md` e `.agents/skills/mcs-logging-audit`.
 
-## Principios Operacionais
+---
 
-1. Interface unificada: Toda emissao de log deve utilizar a funcao `log_event(logger, level, event, **fields)`.
-2. Proibicao no nucleo: Use cases e entidades de dominio nunca realizam chamadas de logging. A telemetria e de responsabilidade exclusiva dos adaptadores e da camada presentation.
-3. Economia de saida (caminho feliz): O fluxo de execucao normal deve emitir no maximo cerca de 3 linhas de log em nivel INFO (inicio, sumario de acao, conclusao).
-4. Proibicao de dumps brutos: Proibido realizar dump de corpos JSON completos, respostas brutas da API Modrinth ou cabecalhos HTTP em nivel INFO.
-5. Mascaramento e segredos: URLs completas com parametros de query, tokens de autorizacao e chaves de API devem ser obrigatoriamente mascarados.
-6. Rastreamento de erro: `exc_info=True` deve ser reservado exclusivamente para nivel DEBUG; niveis WARNING e ERROR registram apenas a mensagem de erro estruturada.
+## 1. Principios e Postura de Observabilidade
+
+- **Interface Unificada (`log_event`):** Toda emissao de telemetria no sistema utiliza exclusivamente a funcao canonica `log_event(logger, level, event, **fields)`, proibindo chamadas soltas ou strings nao estruturadas.
+- **Silencio Absoluto no Nucleo:** Entidades de dominio (`app/src/domain/`) e casos de uso (`app/src/application/`) nunca emitem chamadas de logging; a telemetria reside exclusivamente nos adaptadores (`app/src/infrastructure/`) e na camada `presentation` (`app/src/presentation/`).
+- **Economia de Saida no Caminho Feliz:** O fluxo de execucao normal deve manter o console limpo e objetivo, emitindo no maximo cerca de **3 linhas** de log em nivel `INFO` (inicio, sumario de acao e conclusao).
+- **Zero Vazamento de Payloads e Segredos:** Corpos JSON completos, respostas brutas da API Modrinth e cabecalhos HTTP nunca sao despejados em nivel `INFO`; URLs com parametros de query, tokens de autorizacao e chaves de API sao obrigatoriamente mascarados.
+- **Disciplina de Stack Traces:** Rastreamentos completos de excecao (`exc_info=True`) ficam restritos ao nivel `DEBUG`, enquanto `WARNING` e `ERROR` registram apenas a mensagem de erro estruturada.
+- **Idioma e Higiene Visual:** **PT-BR** obrigatorio em documentacao, mensagens descritivas e commits; **zero comentarios** no codigo-fonte e **zero emojis** em mensagens de log ou artefatos do repositorio.
+
+---
+
+## 2. Hard Gates de Logging e Telemetria (Inviolaveis)
+
+Nenhuma alteracao em `app/src/**/*.py` pode ser aprovada se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Emissao Canonica (`log_event`)** | Toda emissao de log deve utilizar exclusivamente `log_event(logger, level, event, **fields)`. |
+| **Proibicao no Nucleo (`domain` e `application`)** | Use cases e entidades de dominio nunca realizam chamadas de logging; telemetria permitida apenas em `infrastructure` e `presentation`. |
+| **Orcamento de Logs em `INFO`** | O caminho feliz de execucao normal deve emitir no maximo cerca de **3 linhas** em nivel `INFO` (inicio, sumario de acao, conclusao). |
+| **Proibicao de Dumps Brutos em `INFO`** | Proibido realizar dump de corpos JSON completos, respostas brutas da API Modrinth ou cabecalhos HTTP em nivel `INFO`. |
+| **Mascaramento de URLs e Credenciais** | URLs completas com parametros de query, tokens de autorizacao e chaves de API devem ser obrigatoriamente mascarados antes do registro. |
+| **Restricao de `exc_info=True`** | `exc_info=True` deve ser utilizado exclusivamente em nivel `DEBUG`; niveis `WARNING` e `ERROR` registram apenas a mensagem de erro estruturada. |
+| **Zero Emojis e Zero Comentarios** | Proibido incluir emojis em eventos ou mensagens de log e proibido adicionar comentarios no codigo-fonte. |
+| **Cobertura Branch 100%** | Todas as ramificacoes de logging, mascaramento e tratamento de niveis devem manter **100% de cobertura branch** sob `make app-test`. |
+
+---
+
+## 3. Especificacao Tecnica por Camada e Nivel
+
+### 3.1 Fronteira de Emissao por Camada
+
+| Camada | Permissao de Logging | Escopo e Responsabilidade |
+| :--- | :--- | :--- |
+| **`app/src/domain/`** | **Proibido** | Zero imports de `logging` e zero chamadas a `log_event`. |
+| **`app/src/application/`** | **Proibido** | Orquestracao pura de casos de uso sem efeitos colaterais de telemetria. |
+| **`app/src/infrastructure/`** | **Permitido (`log_event`)** | Registra eventos tecnicos de integracao (ex.: chamadas a API Modrinth, validacao SHA-256, I/O em `app/runtime/`) com mascaramento estrito. |
+| **`app/src/presentation/`** | **Permitido (`log_event`)** | Registra marcos do ciclo de vida da CLI (`run.py`) e falhas estruturadas de execucao. |
+
+### 3.2 Politica de Niveis e Estrutura de Campos
+
+```python
+log_event(logger, level, event, **fields)
+```
+
+- **Nivel `INFO` (Caminho Feliz):** Limitado a aproximadamente **3 registros** por execucao normal (inicio da operacao, sumario consolidado de acao e conclusao), contendo apenas metricas resumidas e identificadores seguros.
+- **Nivel `WARNING` e `ERROR`:** Registram exclusivamente o evento e a mensagem de erro estruturada em `**fields`, sem `exc_info=True` e sem dumps de resposta HTTP ou JSON bruto.
+- **Nivel `DEBUG`:** Unico nivel autorizado a incluir `exc_info=True` e detalhes diagnosticos adicionais, mantendo integralmente o mascaramento de tokens, chaves de API, cabecalhos sensiveis e query strings de URLs.
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer codigo em `app/src/**/*.py` que apresente:
+
+1. Uso de `print(...)` ou chamadas diretas a `logger.info(...)` / `logger.error(...)` fora da interface `log_event(logger, level, event, **fields)`.
+2. Qualquer chamada de log dentro de `app/src/domain/` ou `app/src/application/`.
+3. Emissao excessiva de logs em nivel `INFO` durante o fluxo normal (ultrapassando o padrao enxuto de inicio, sumario de acao e conclusao).
+4. Dump de payloads JSON completos, respostas brutas da API Modrinth ou cabecalhos HTTP em nivel `INFO`.
+5. Registro de URLs completas contendo parametros de query, tokens de autenticacao ou chaves de API sem mascaramento.
+6. Uso de `exc_info=True` em chamadas de nivel `WARNING` ou `ERROR`, ou presenca de emojis em mensagens de log.
+
+---
+
+## 5. Fontes Canonicas e Verificacao
+
+Antes de instrumentar ou revisar logs em `app/src/**/*.py`, consulte `AGENTS.md`, `docs/engineering-logging.md` e `.agents/skills/mcs-logging-audit`. Valide obrigatoriamente no **WSL Linux**:
+
+- `make app-lint` (verifica ausencia de logging em `domain`/`application`, comentarios e regras estruturais)
+- `make app-validate` (valida tipagem estrita das chamadas `log_event` com Mypy `--strict`)
+- `make app-security` (verifica ausencia de vazamento de segredos)
+- `make app-test` (assegura **100% de cobertura branch** nos fluxos de telemetria e mascaramento)

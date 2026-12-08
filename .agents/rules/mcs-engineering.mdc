@@ -3,16 +3,85 @@ description: Padroes Globais de Engenharia — limites de linhas, WSL, 100% de c
 alwaysApply: true
 ---
 
-# Regra: Padroes Globais de Engenharia
+# Padroes Globais de Engenharia — Minecraft Core Server
 
-Esta regra define os padroes fundamentais de engenharia de software e operacao aplicados a todo o repositorio.
+Contrato operacional global aplicado continuamente (`alwaysApply: true`) a todo o repositorio **Minecraft Core Server**. Define os parametros inegociaveis de ambiente de execucao, modularidade, cobertura de testes, limpeza de codigo, versionamento e ordem de execucao dos portoes de qualidade, em conformidade com `AGENTS.md` e `docs/engineering-senior-bar.md`.
 
-## Principios Fundamentais
+---
 
-1. Ambiente operacional: Todo comando de terminal, build ou teste deve rodar exclusivamente no ambiente WSL Linux. Comandos em CMD ou PowerShell nativo sao proibidos.
-2. Limite de tamanho de arquivo: Nenhum arquivo Python em `app/src/**/*.py` ou `run.py` pode ultrapassar **300** linhas. Caso atinja o limite, decomponha em modulos menores.
-3. Cobertura branch obrigatoria: As camadas de aplicacao (`domain`, `application`, `infrastructure`, `presentation`) devem manter **100% de cobertura branch** verificada pelo Pytest.
-4. Codigo limpo: E terminantemente proibido o uso de comentarios no codigo-fonte. A clareza deve vir de nomes expressivos e tipagem estrita.
-5. Ausencia de emojis: Proibido o uso de emojis em codigo-fonte, logs, commits ou documentacao tecnica.
-6. Padrao de commit: Utilizacao estrita de Conventional Commits em **PT-BR** com escopos definidos em `linters/commitlint.config.mjs`.
-7. Pipeline de qualidade: Os gates executam em ordem crash-first (`make app-lint`, `make app-validate`, `make app-security`, `make app-test`, `make app-build`).
+## 1. Identidade, Autoridade e Principios
+
+- **Autoridade Global:** Estas diretrizes prevalecem sobre preferencias individuais de estilo em qualquer arquivo, camada ou automacao do repositorio.
+- **Execucao Exclusiva em WSL Linux:** Todo comando de terminal, script, build, analise estatica ou suite de testes deve rodar exclusivamente no ambiente **WSL Linux**; o uso de CMD ou PowerShell nativo e estritamente proibido.
+- **Modularidade e Decomposicao:** Modulos curtos, coesos e de responsabilidade unica preservam legibilidade e testabilidade; ao atingir o limite de **300 linhas**, o arquivo deve ser imediatamente decomposto em modulos menores.
+- **Rigor de Verificacao (Crash-First):** Alteracoes so sao aceitas apos evidencias objetivas de aprovacao na cadeia sequencial crash-first (`make app-lint` -> `make app-validate` -> `make app-security` -> `make app-test` -> `make app-build`), com **100% de cobertura branch** validada pelo Pytest.
+- **Idioma e Higiene Visual:** **PT-BR** obrigatorio em respostas, docstrings, documentacao tecnica, logs e mensagens de commit. **Proibido o uso de emojis** em qualquer artefato do repositorio.
+
+---
+
+## 2. Hard Gates Globais (Inviolaveis)
+
+Nenhuma entrega pode ser considerada concluida se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Ambiente WSL Linux** | Todo comando de terminal, build, lint ou teste deve executar exclusivamente no **WSL Linux** (proibido CMD ou PowerShell nativo). |
+| **Limite de Modularidade (300 Linhas)** | Nenhum arquivo Python em `app/src/**/*.py` ou `run.py` pode ultrapassar **300 linhas**; ao atingir o teto, decompor obrigatoriamente em modulos menores. |
+| **Cobertura Branch 100% (Pytest)** | As quatro camadas (`domain`, `application`, `infrastructure`, `presentation`) devem manter **100% de cobertura branch** verificada pelo Pytest em `make app-test`. |
+| **Zero Comentarios no Codigo-Fonte** | E terminantemente proibido escrever comentarios no codigo-fonte; a expressividade deve vir exclusivamente de nomes semanticos e tipagem estrita. |
+| **Zero Emojis** | Proibido o uso de emojis em codigo-fonte, mensagens de log, commits ou documentacao tecnica. |
+| **Contrato de Commits PT-BR** | Toda mensagem de commit deve seguir Conventional Commits em **PT-BR** com escopos definidos em `linters/commitlint.config.mjs`. |
+| **Pipeline Crash-First** | Os portoes de qualidade devem executar e passar na ordem estrita: `make app-lint`, `make app-validate`, `make app-security`, `make app-test` e `make app-build`. |
+| **Integridade dos Analisadores** | Proibido rebaixar `fail-under`, silenciar alertas ou desativar temporariamente qualquer validador da pipeline. |
+
+---
+
+## 3. Pipeline Sequencial de Qualidade (Crash-First)
+
+Os portoes de verificacao operam em ordem crescente de custo computacional para interromper falhas imediatamente na primeira barreira violada:
+
+| Ordem | Comando Make | Escopo de Validacao | Criterio de Bloqueio |
+| :--- | :--- | :--- | :--- |
+| **1** | `make app-lint` | Ruff, Vulture, Pylint, Hadolint e verificacoes estruturais de camadas e limites de linhas. | Qualquer violacao de estilo, codigo morto, comentario proibido, excesso de 300 linhas ou import invalido. |
+| **2** | `make app-validate` | Mypy (`--strict`) em todas as fontes Python e validacao de schemas de infraestrutura (Kubeconform / Terraform). | Qualquer erro de tipagem estrita ou inconsistencia de manifesto/schema. |
+| **3** | `make app-security` | Bandit, Pip-audit, Gitleaks, Trivy e Tfsec. | Qualquer vulnerabilidade, segredo exposto ou falha de conformidade de seguranca. |
+| **4** | `make app-test` | Suite completa Pytest (unitarios e integracao) com medicao de cobertura branch. | Qualquer falha de teste ou cobertura branch inferior a **100%** em `domain`, `application`, `infrastructure` ou `presentation`. |
+| **5** | `make app-build` | Compilacao de bytecode Python para validacao integral de sintaxe e empacotamento. | Qualquer erro de compilacao ou sintaxe. |
+
+---
+
+## 4. Padroes de Codigo Limpo e Versionamento
+
+### 4.1 Codigo Autoexplicativo (Zero Comentarios)
+- **Nomenclatura Expressiva:** Classes, funcoes, metodos, parametros e variaveis devem declarar explicitamente sua intencao e dominio semantico.
+- **Tipagem Estrita:** Assinaturas completas com type hints validados por Mypy (`--strict`) substituem explicacoes textuais sobre contratos de entrada e saida.
+- **Decomposicao Modular:** Quando um modulo em `app/src/**/*.py` ou `run.py` se aproximar de **300 linhas**, extraia responsabilidades coesas para submodulos especializados respeitando as fronteiras hexagonais.
+
+### 4.2 Contrato de Commits (`linters/commitlint.config.mjs`)
+- **Formato Canonico:** `tipo(escopo): assunto em portugues`, utilizando exclusivamente escopos cadastrados no enum de `linters/commitlint.config.mjs`.
+- **Idioma e Higiene:** Assunto e corpo redigidos em **PT-BR**, sem verbos em ingles no cabecalho e sem emojis.
+
+---
+
+## 5. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer alteracao que apresente:
+
+1. Comandos ou instrucoes operacionais destinados a CMD ou PowerShell nativo do Windows em vez de **WSL Linux**.
+2. Qualquer arquivo em `app/src/**/*.py` ou `run.py` com mais de **300 linhas** sem decomposicao modular.
+3. Cobertura branch abaixo de **100%** no Pytest em qualquer uma das camadas (`domain`, `application`, `infrastructure`, `presentation`).
+4. Presenca de comentarios explicativos, todo/fixme ou blocos comentados no codigo-fonte, ou uso de emojis em qualquer artefato.
+5. Mensagem de commit fora do padrao Conventional Commits em **PT-BR** ou com escopo ausente em `linters/commitlint.config.mjs`.
+6. Conclusao de tarefa sem execucao completa da cadeia crash-first (`make app-lint`, `make app-validate`, `make app-security`, `make app-test`, `make app-build`).
+
+---
+
+## 6. Fontes Canonicas e Protocolo de Execucao
+
+Antes de concluir qualquer tarefa no repositorio, consulte `AGENTS.md`, `docs/engineering-senior-bar.md` e `linters/commitlint.config.mjs`, e execute no **WSL Linux**:
+
+1. `make app-lint`
+2. `make app-validate`
+3. `make app-security`
+4. `make app-test`
+5. `make app-build`

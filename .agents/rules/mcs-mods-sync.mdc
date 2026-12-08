@@ -4,14 +4,70 @@ globs: app/src/**/mod*/**/*.py,app/runtime/mods/**
 alwaysApply: false
 ---
 
-# Regra: Sincronizacao de Mods
+# Sincronizacao de Mods — Minecraft Core Server
 
-A sincronizacao de mods Forge e orientada pelo manifesto declarativo localizado em `app/runtime/mods/mods-manifest.json`.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de logica, manifestos ou artefatos em `app/src/**/mod*/**/*.py` e `app/runtime/mods/**` no repositorio **Minecraft Core Server**. A resolucao e sincronizacao de mods Forge e governada pelo manifesto declarativo em `app/runtime/mods/mods-manifest.json`, assegurando unicidade de identificadores, integridade criptografica SHA-256, nomenclatura canonica em disco e bloqueio de binarios no controle de versao, em conformidade com `AGENTS.md`, `docs/configuration.md` e `.agents/skills/mcs-mods-sync`.
 
-## Regras de Negocio e Integridade
+---
 
-1. Manifesto declarativo: O manifesto especifica a versao de jogo compativel (Minecraft 26.3 / Forge 66.0.6) e o array de mods.
-2. Identificadores unicos: Nenhum mod pode possuir identificador duplicado no manifesto.
-3. Integridade criptografica: Todo mod com hash informado deve ter seu checksum SHA-256 validado obrigatoriamente apos o download. Em caso de divergencia, o arquivo deve ser descartado e a operacao deve falhar com erro explicito.
-4. Nomes de arquivo canônicos: O armazenamento no disco (`app/runtime/mods/*.jar`) deve respeitar a convencao `{mod_id}-{version}.jar`.
-5. Proibicao de binarios no git: Arquivos `*.jar` de mods nunca devem ser commitados no repositorio (bloqueados pelo `.gitignore`).
+## 1. Principios e Postura de Sincronizacao
+
+- **Declaratividade via Manifesto (SSOT):** O arquivo `app/runtime/mods/mods-manifest.json` e a fonte unica da verdade para os mods desejados, declarando explicitamente a compatibilidade de versao (`Minecraft 26.3 / Forge 66.0.6`) e a lista de mods gerenciados.
+- **Unicidade e Consistencia de Dominio:** Cada entrada de mod deve possuir identificador unico (`mod_id`); duplicidades no manifesto constituem violacao de invariante e devem ser rejeitadas antes de qualquer operacao de rede ou disco.
+- **Integridade Criptografica Inegociavel (SHA-256):** Nenhum artefato baixado pode permanecer em `app/runtime/mods/` sem validacao bem-sucedida de checksum SHA-256 quando o hash estiver especificado no manifesto; qualquer divergencia exige descarte imediato do arquivo e falha explicita.
+- **Determinismo de Armazenamento e Isolamento Git:** Os arquivos sincronizados em `app/runtime/mods/*.jar` seguem o padrao canonico `{mod_id}-{version}.jar` e permanecem estritamente fora do historico Git por meio do `.gitignore`.
+- **Separacao Hexagonal:** Regras de validacao de manifesto, unicidade de identificadores, formacao de nome canonico e comparacao pura de checksum pertencem a `app/src/domain/`; resolucao na API Modrinth (`requests`), download, retries, gravacao em disco e telemetria via `log_event` residem nos adaptadores de `app/src/infrastructure/`.
+- **Idioma e Higiene Visual:** **PT-BR** obrigatorio em mensagens de erro, docstrings, documentacao tecnica e commits; **zero comentarios** no codigo-fonte e **zero emojis** em qualquer artefato do repositorio.
+
+---
+
+## 2. Hard Gates de Sincronizacao de Mods (Inviolaveis)
+
+Nenhuma alteracao em modulos de mods ou em `app/runtime/mods/` pode ser considerada concluida se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Manifesto Declarativo Canonico** | A sincronizacao deve ler exclusivamente `app/runtime/mods/mods-manifest.json`, validando compatibilidade com **Minecraft 26.3 / Forge 66.0.6** e a estrutura do array de mods. |
+| **Unicidade de Identificadores** | Nenhum mod pode possuir identificador (`mod_id`) duplicado dentro do manifesto; duplicatas devem falhar de forma deterministica na validacao. |
+| **Integridade SHA-256 Obrigatoria** | Todo mod com hash informado deve ter seu checksum **SHA-256** validado obrigatoriamente apos o download; em caso de divergencia, o arquivo deve ser descartado imediatamente e a operacao deve falhar com erro explicito. |
+| **Nomenclatura Canonica em Disco** | Todo binario armazenado em `app/runtime/mods/*.jar` deve respeitar estritamente a convencao `{mod_id}-{version}.jar`. |
+| **Segregacao de Runtime** | Nenhum arquivo de manifesto ou JAR de mod pode ser gravado sob `app/src/`; o destino exclusivo e `app/runtime/mods/`. |
+| **Proibicao de Binarios `*.jar` no Git** | Arquivos `*.jar` de mods nunca devem ser commitados no repositorio, permanecendo bloqueados pelo `.gitignore`. |
+| **Seguranca de Rede e Logs** | Resolucao via Modrinth utiliza o cliente homologado `requests` com mascaramento de URLs/tokens e proibicao de dump bruto da resposta da API Modrinth em nivel `INFO`. |
+| **Pureza, Modularidade e Cobertura** | Zero comentarios no codigo-fonte, teto de **300 linhas** por arquivo Python e **100% de cobertura branch** sob `make app-test`. |
+
+---
+
+## 3. Especificacao Tecnica do Fluxo de Sincronizacao
+
+### 3.1 Contrato do Manifesto (`app/runtime/mods/mods-manifest.json`)
+- **Compatibilidade de Runtime:** Declara explicitamente a versao alvo do jogo e do loader (**Minecraft 26.3 / Forge 66.0.6**) e o array de mods configurados.
+- **Invariantes de Entrada:** Cada item do array exige campos validos e identificador unico (`mod_id`). Registros com `mod_id` repetido, versao ausente ou formato de hash invalido devem lancar excecao semantica de dominio antes de iniciar downloads.
+
+### 3.2 Resolucao Modrinth, Verificacao SHA-256 e Armazenamento
+- **Resolucao e Download (`infrastructure`):** O adaptador Modrinth realiza consultas HTTP via `requests` com timeout e politica de retentativa configurada, salvando o artefato sob o caminho canonico `app/runtime/mods/{mod_id}-{version}.jar`.
+- **Verificacao Criptografica:** Quando o manifesto informar o digest esperado, o checksum **SHA-256** do arquivo baixado e calculado e comparado ao valor declarado.
+- **Tratamento de Divergencia:** Se o SHA-256 calculado divergir do esperado, o arquivo corrompido ou adulterado deve ser removido do disco imediatamente (`unlink`) e uma excecao explicita deve interromper o fluxo, impedindo a exposicao de JAR invalido ao servidor Forge.
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer implementacao ou commit que apresente:
+
+1. Aceitacao silenciosa de `mod_id` duplicado em `app/runtime/mods/mods-manifest.json` (sobrescrevendo entradas anteriores sem erro).
+2. Manutencao de arquivo `.jar` em `app/runtime/mods/` apos falha na verificacao de checksum SHA-256, ou omissao da validacao quando o hash estiver presente no manifesto.
+3. Gravacao de mods fora de `app/runtime/mods/` ou com nome diferente de `{mod_id}-{version}.jar`.
+4. Inclusao de arquivos binarios `*.jar` no staging/historico Git ou remocao da regra de bloqueio no `.gitignore`.
+5. Chamadas HTTP diretas ao Modrinth ou manipulacao de disco dentro de `app/src/domain/` ou `app/src/application/`, ou dump de respostas brutas da API Modrinth em nivel `INFO`.
+
+---
+
+## 5. Fontes Canonicas e Protocolo de Execucao
+
+Antes de modificar regras de mods, adaptadores Modrinth ou `app/runtime/mods/mods-manifest.json`, consulte `AGENTS.md`, `docs/configuration.md`, `.agents/rules/mcs-domain-pure.mdc`, `.agents/rules/mcs-logging.mdc` e `.agents/skills/mcs-mods-sync`. Execute obrigatoriamente no **WSL Linux**:
+
+1. `make app-lint` (valida fronteiras de importacao, ausencia de comentarios e regras estruturais)
+2. `make app-validate` (executa Mypy `--strict` e validacoes de schema)
+3. `make app-security` (verifica segredos e seguranca de dependencias/artefatos)
+4. `make app-test` (garante **100% de cobertura branch** nos cenarios de manifesto valido, `mod_id` duplicado, nome canonico `{mod_id}-{version}.jar` e falha/descarte por divergencia SHA-256)

@@ -3,15 +3,69 @@ description: Fechamento de Mudanca e Sincronizacao de Superficie — checklist a
 alwaysApply: true
 ---
 
-# Regra: Fechamento de Mudanca e Sincronizacao de Superficie
+# Fechamento de Mudanca e Sincronizacao de Superficie — Minecraft Core Server
 
-Nenhuma mudanca material em codigo, infraestrutura, documentacao ou harness de IA pode ser considerada concluida sem a sincronizacao completa de todas as superficies afetadas.
+Contrato operacional global aplicado continuamente (`alwaysApply: true`) a todo o repositorio **Minecraft Core Server**. Nenhuma mudanca material em codigo, infraestrutura, documentacao ou harness de IA pode ser considerada concluida sem a validacao integral dos portoes de qualidade e a sincronizacao completa de todas as superficies afetadas antes do commit, em conformidade com `AGENTS.md`, `docs/engineering-surface-sync.md`, `docs/agent-coverage.md` e `.agents/skills/mcs-surface-sync`.
 
-## Checklist Obrigatorio de Fechamento
+---
 
-1. Codigo e Testes: Cobertura branch mantida em 100% nas quatro camadas de aplicacao (`make app-test`).
-2. Linters e Analise Estatica: Aprovacao limpa sem avisos de Ruff, Mypy (`--strict`), Vulture e Pylint (`make app-lint` e `make app-validate`).
-3. Seguranca: Aprovacao de Bandit, Pip-audit, Gitleaks, Trivy e Tfsec (`make app-security`).
-4. Documentacao: Atualizar o documento correspondente em `docs/` se o significado ou comportamento de uma funcionalidade foi alterado.
-5. Harness e Matriz: Caso novas regras, skills ou subagentes tenham sido criados ou modificados, atualizar `AGENTS.md`, `docs/agent-coverage.md` e validar com `pytest app/tests/unit/infrastructure/test_agent_coverage_matrix.py`.
-6. Commits: Utilizar padrao Conventional Commits em PT-BR com o escopo adequado.
+## 1. Principios e Postura de Fechamento
+
+- **Atomicidade de Entrega:** Codigo-fonte, testes, infraestrutura, documentacao tecnica e governanca de agentes formam uma unidade indivisivel; nenhuma alteracao comportamental ou estrutural pode ser commitada deixando superficies desatualizadas.
+- **Evidencia Objetiva Antes do Commit:** Todo encerramento de tarefa exige aprovacao comprovada nos portoes de qualidade (`make app-lint`, `make app-validate`, `make app-security`, `make app-test`, `make app-build`) executados no **WSL Linux**.
+- **Rastreabilidade de Governanca:** Qualquer criacao, modificacao ou remocao em `.agents/` (`rules/`, `skills/`, `agents/`) obriga a atualizacao sincronizada de `AGENTS.md` e `docs/agent-coverage.md`, seguida da execucao do teste automatizado `pytest app/tests/unit/infrastructure/test_agent_coverage_matrix.py`.
+- **Higiene de Workspace e Versionamento:** O diretorio de trabalho deve ser limpo antes do commit (`clean_workspace.py --stage clean`), e o historico Git aceita exclusivamente Conventional Commits em **PT-BR** com escopos homologados em `linters/commitlint.config.mjs`.
+- **Idioma e Higiene Visual:** **PT-BR** obrigatorio em documentacao, pareceres e commits; **zero comentarios** no codigo-fonte e **zero emojis** em qualquer artefato do repositorio.
+
+---
+
+## 2. Hard Gates de Fechamento e Sincronizacao (Inviolaveis)
+
+Nenhuma tarefa pode ser encerrada ou commitada se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Cobertura Branch 100%** | Cobertura **branch** mantida em **100%** nas quatro camadas de aplicacao (`domain`, `application`, `infrastructure`, `presentation`) sob `make app-test`. |
+| **Linters e Analise Estatica** | Aprovacao limpa sem avisos de **Ruff**, **Mypy (`--strict`)**, **Vulture** e **Pylint** sob `make app-lint` e `make app-validate`. |
+| **Portoes de Seguranca** | Aprovacao integral de **Bandit**, **Pip-audit**, **Gitleaks**, **Trivy** e **Tfsec** sob `make app-security`. |
+| **Build e Higiene de Workspace** | Aprovacao de `make app-build`, limpeza de artefatos efemeros via `python app/scripts/operations/clean_workspace.py --stage clean` e `git status` livre de residuos. |
+| **Sincronizacao Documental (`docs/`)** | Atualizar obrigatoriamente o documento correspondente em `docs/` sempre que o significado, contrato ou comportamento de uma funcionalidade ou infraestrutura for alterado. |
+| **Sincronizacao de Harness e Matriz** | Sempre que regras, skills ou subagentes forem criados ou modificados, atualizar `AGENTS.md` e `docs/agent-coverage.md` e validar com `pytest app/tests/unit/infrastructure/test_agent_coverage_matrix.py`. |
+| **Contrato de Commits PT-BR** | Utilizar exclusivamente Conventional Commits em **PT-BR** com escopo valido no enum de `linters/commitlint.config.mjs` (incluindo `[skip-cd]` quando aplicavel). |
+
+---
+
+## 3. Matriz de Impacto e Sincronizacao por Superficie
+
+| Superficie Alterada | Artefatos que Exigem Atualizacao | Validacao Obrigatoria no WSL Linux |
+| :--- | :--- | :--- |
+| **Codigo Python (`app/src/`, `run.py`)** | Testes unitarios/integracao (`app/tests/`) e documentacao afetada (`docs/arquitetura.md`, `docs/configuration.md`, `docs/engineering-logging.md`). | `make app-lint`, `make app-validate`, `make app-security`, `make app-test`, `make app-build` |
+| **Infraestrutura (`infra/`, `.github/`)** | Documentacao operacional correspondente (`docs/infra-docker.md`, `docs/operations.md`, `docs/azure.md`) e `AGENTS.md` se houver mudanca de topologia. | `make app-lint`, `make app-validate`, `make app-security`, `Actionlint` / `terraform test` |
+| **Dependencias (`app/pyproject.toml`, `app/requirements*.txt`)** | Alinhamento conjunto entre `pyproject.toml` e `requirements*.txt` e atualizacao de `docs/engineering-python-deps.md` quando houver mudanca de politica. | `make app-install`, `make app-lint`, `make app-validate`, `make app-security`, `make app-test` |
+| **Harness de Agentes (`.agents/rules/`, `.agents/skills/`, `.agents/agents/`)** | `AGENTS.md` e `docs/agent-coverage.md` refletindo fielmente todos os artefatos ativos e suas rotas. | `pytest app/tests/unit/infrastructure/test_agent_coverage_matrix.py` |
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer fechamento de tarefa ou commit que apresente:
+
+1. Alteracao de comportamento funcional ou contrato tecnico sem atualizacao correspondente em `docs/`.
+2. Criacao, edicao ou remocao de regras, skills ou subagentes em `.agents/` sem sincronizacao de `AGENTS.md` e `docs/agent-coverage.md`, ou sem execucao aprovada de `pytest app/tests/unit/infrastructure/test_agent_coverage_matrix.py`.
+3. Encerramento com cobertura branch inferior a **100%** em `make app-test` ou com alertas pendentes em Ruff, Mypy (`--strict`), Vulture, Pylint, Bandit, Pip-audit, Gitleaks, Trivy ou Tfsec.
+4. Commit realizado com residuos temporarios (`_tmp*`, `.coverage`, `__pycache__`, `.pytest_cache`), arquivos `untracked` indesejados ou dados mutaveis sob `app/src/`.
+5. Mensagem de commit fora do padrao Conventional Commits em **PT-BR**, com escopo ausente em `linters/commitlint.config.mjs` ou contendo emojis.
+
+---
+
+## 5. Fontes Canonicas e Protocolo de Execucao (Checklist Pre-Commit)
+
+Antes de executar `git commit` no **WSL Linux**, consulte `AGENTS.md`, `docs/engineering-surface-sync.md` e `.agents/skills/mcs-surface-sync`, cumprindo obrigatoriamente na ordem:
+
+1. `make app-lint` (Ruff, Vulture, Pylint, Hadolint e verificacoes estruturais sem avisos)
+2. `make app-validate` (Mypy `--strict` e validacoes de schema sem avisos)
+3. `make app-security` (Bandit, Pip-audit, Gitleaks, Trivy e Tfsec aprovados)
+4. `make app-test` (**100% de cobertura branch** nas quatro camadas de aplicacao)
+5. `pytest app/tests/unit/infrastructure/test_agent_coverage_matrix.py` (sempre que `.agents/`, `AGENTS.md` ou `docs/agent-coverage.md` forem tocados)
+6. `make app-build` e `python app/scripts/operations/clean_workspace.py --stage clean`
+7. Revisar `git status` e `git diff` confirmando sincronizacao completa de `docs/`, `AGENTS.md` e `docs/agent-coverage.md`, finalizando com Conventional Commit em **PT-BR** validado pelo `commitlint`.

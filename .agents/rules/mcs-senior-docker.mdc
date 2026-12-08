@@ -4,13 +4,73 @@ globs: infra/docker/**,**/Dockerfile*
 alwaysApply: false
 ---
 
-# Regra: Barra Senior de Docker
+# Barra Senior de Docker — Minecraft Core Server
 
-O ciclo de vida dos contêineres Docker deve atender aos mais altos padroes de seguranca e eficiencia de execucao.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de arquivos Docker (`infra/docker/**` e `**/Dockerfile*`) no repositorio **Minecraft Core Server**. Todo o ciclo de vida das imagens e contêineres deve atender aos mais altos padroes de seguranca, determinismo, eficiencia de camadas e integridade de sinais e volumes, em conformidade com `AGENTS.md`, `docs/infra-docker.md`, `.agents/rules/mcs-infra.mdc`, `.agents/rules/mcs-runtime-data.mdc` e `.agents/skills/mcs-infra-stack`.
 
-## Requisitos de Contêineres
+---
 
-1. Multi-stage build: Separar explicitamente estagios de construcao/instalacao do estagio final de execucao para minimizar o tamanho da imagem e a superficie de ataque.
-2. Manipulador de sinais e PID 1: Garantir que o processo principal receba e trate adequadamente os sinais `SIGTERM` e `SIGINT` para finalizacao graciosa do servidor Minecraft.
-3. Seguranca e escaneamento: As imagens e arquivos Dockerfile sao analisados continuamente pelo Hadolint e Trivy em `make app-security`, exigindo zero misconfigurations bloqueantes.
-4. Mapeamento de volumes: Os bind mounts em `infra/docker/docker-compose.yml` devem isolar `app/runtime/` preservando os UID/GID corretos do usuario de execucao.
+## 1. Principios e Postura de Engenharia de Contêineres
+
+- **Minimizacao da Superficie de Ataque (Multi-Stage):** Estagios de construcao, compilacao e instalacao de dependencias devem ser explicitamente separados do estagio final de execucao, mantendo apenas os binarios e artefatos estritamente necessarios em runtime.
+- **Encerramento Gracioso no PID 1:** O processo principal dentro do contêiner deve atuar como PID 1 capaz de receber, propagar e tratar adequadamente os sinais `SIGTERM` e `SIGINT`, assegurando o salvamento integro do mundo e o desligamento controlado do servidor Minecraft Forge (`26.3` / `66.0.6` sobre `itzg/java25`).
+- **Seguranca Continua e Zero Misconfigurations:** Todo `Dockerfile` e imagem construida passam por inspecao estatica com **Hadolint** e escaneamento de vulnerabilidades e configuracoes com **Trivy** (`make app-security`), exigindo zero misconfigurations bloqueantes.
+- **Isolamento e Ownership de Volumes (`UID`/`GID`):** Os bind mounts declarados em `infra/docker/docker-compose.yml` devem isolar `app/runtime/` (`world`, `configs`, `mods`, `plugins`, `logs`, `database`) preservando exatamente os `UID`/`GID` do usuario de execucao, sem vazamento para `app/src/`.
+- **Execucao via WSL Linux e Higiene Visual:** Todos os comandos de build, lint e auditoria rodam exclusivamente no **WSL Linux**; **PT-BR** obrigatorio em documentacao e commits, **zero comentarios** nos arquivos Docker/Compose e **zero emojis** em qualquer artefato.
+
+---
+
+## 2. Hard Gates de Docker e Contêineres (Inviolaveis)
+
+Nenhuma alteracao em `infra/docker/**` ou `**/Dockerfile*` pode ser considerada concluida se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Multi-Stage Build Explicito** | Separar claramente os estagios de construcao/instalacao (`builder`) do estagio final de execucao (`runtime`), reduzindo tamanho final e superficie de ataque. |
+| **Manipulador de Sinais no PID 1** | Garantir que o processo principal receba e trate adequadamente `SIGTERM` e `SIGINT` (via `ENTRYPOINT`/`CMD` em forma exec e gerenciador de init quando necessario) para finalizacao graciosa do servidor Minecraft. |
+| **Conformidade Hadolint (`make app-lint`)** | Todo `Dockerfile` deve ser aprovado pelo **Hadolint** sem alertas ou violacoes de boas praticas bloqueantes. |
+| **Auditoria Trivy (`make app-security`)** | Imagens e arquivos `Dockerfile` / Compose devem passar pelo escaneamento **Trivy** em `make app-security` com **zero misconfigurations bloqueantes**. |
+| **Isolamento de `app/runtime/` e `UID`/`GID`** | Os bind mounts em `infra/docker/docker-compose.yml` devem mapear exclusivamente `app/runtime/` preservando os `UID`/`GID` corretos do usuario de execucao. |
+| **Execucao Non-Root e Fixacao de Base** | Utilizar imagens base com versao/tag fixa (como `itzg/java25`), executar processos sob usuario `non-root` (`USER`) e evitar privilegios elevados desnecessarios. |
+| **Higiene de Contexto (`.dockerignore`)** | Impedir que `app/runtime/`, `.env`, `.git` e caches locais entrem no contexto de build ou nas camadas da imagem. |
+| **Zero Comentarios e Zero Emojis** | Proibido inserir comentarios explicativos (`#`) em `Dockerfile` ou `docker-compose.yml` (salvo diretivas formais de parser como `# syntax=...`) e proibido o uso de emojis. |
+
+---
+
+## 3. Especificacao Tecnica por Superficie (`Dockerfile` e Compose)
+
+### 3.1 Construcao de Imagens (`**/Dockerfile*`)
+
+| Requisito Tecnico | Padrao Obrigatorio | Objetivo Operacional |
+| :--- | :--- | :--- |
+| **Multi-Stage Build** | Declarar estagios nomeados (`FROM ... AS builder` -> `FROM ... AS runtime`), copiando apenas artefatos finais via `COPY --from=builder`. | Elimina compiladores, caches de pacotes (`pip`, `apt`) e ferramentas de build da imagem final. |
+| **Sinais `SIGTERM` e `SIGINT`** | Configurar `ENTRYPOINT` e `CMD` em formato JSON exec (`["..."]`) com suporte a sinais no PID 1, evitando wrappers shell que descartam sinais. | Permite ao Docker e ao Kubernetes encerrar a JVM do servidor Forge de forma limpa sem corrupcao de chunks ou dados. |
+| **Usuario e Permissoes** | Definir usuario e grupo `non-root` com `UID`/`GID` deterministicos e coerentes com os volumes montados. | Reduz impacto de eventual comprometimento do processo em tempo de execucao. |
+| **Hadolint e Trivy** | Fixar tags de imagem, limpar caches na mesma camada `RUN` e evitar instrucoes inseguras (`ADD` remoto, `sudo`, secrets em `ENV`/`ARG`). | Garante aprovacao imediata no **Hadolint** (`make app-lint`) e zero misconfigurations no **Trivy** (`make app-security`). |
+
+### 3.2 Orquestracao Local (`infra/docker/docker-compose.yml`)
+- **Mapeamento Fiel de `app/runtime/`:** Configurar bind mounts para `world`, `configs`, `mods`, `plugins`, `logs` e `database` sob `app/runtime/`, mantendo alinhamento de `UID`/`GID` com o usuario configurado na imagem para evitar falhas de permissao de escrita no **WSL Linux**.
+- **Resiliencia e Isolamento:** Definir `healthcheck` real, limites explicitos de memoria e CPU compativeis com a JVM do Forge, politica de restart controlada e parametros sensiveis externalizados fora do controle de versao.
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer alteracao em `infra/docker/**` ou `**/Dockerfile*` que apresente:
+
+1. `Dockerfile` de estagio unico carregando ferramentas de compilacao ou caches de instalacao para a imagem final.
+2. Uso de `CMD` ou `ENTRYPOINT` em forma shell (`CMD java -jar ...`) que impeca a entrega de `SIGTERM` e `SIGINT` ao processo principal (PID 1).
+3. Qualquer misconfiguration bloqueante apontada pelo **Hadolint** (`make app-lint`) ou pelo **Trivy** (`make app-security`), ou supressao injustificada de regras.
+4. Bind mounts em `infra/docker/docker-compose.yml` apontando para `app/src/` ou causando divergencia de `UID`/`GID` entre o host WSL Linux e o usuario do contêiner.
+5. Credenciais, tokens ou senhas RCON gravados em `ENV`, `ARG` ou `docker-compose.yml`, comentarios explicativos (`#`) ou emojis.
+
+---
+
+## 5. Fontes Canonicas e Protocolo de Execucao
+
+Antes de criar ou alterar arquivos em `infra/docker/**` ou `**/Dockerfile*`, consulte `AGENTS.md`, `docs/infra-docker.md`, `.agents/rules/mcs-infra.mdc`, `.agents/rules/mcs-runtime-data.mdc` e `.agents/skills/mcs-infra-stack`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
+
+1. `make app-lint` (executa **Hadolint** e validacoes estruturais)
+2. `make app-validate` (valida configuracoes e schemas)
+3. `make app-security` (executa **Trivy** confirmando zero misconfigurations bloqueantes e auditoria de seguranca)
+4. Sincronize `docs/infra-docker.md` e `AGENTS.md` conforme `mcs-surface-sync` e finalize com commit em **PT-BR** dentro do enum do `commitlint` (incluindo `[skip-cd]` no cabecalho quando aplicavel).

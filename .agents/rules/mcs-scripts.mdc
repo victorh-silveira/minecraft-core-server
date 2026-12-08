@@ -4,19 +4,66 @@ globs: app/scripts/**
 alwaysApply: false
 ---
 
-# Regra: Padroes de Scripts de Automacao
+# Padroes de Scripts de Automacao — Minecraft Core Server
 
-Scripts utilitarios e rotinas de automacao devem garantir idempotencia, seguranca na manipulacao de variaveis e execucao sem falhas silenciosas.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de rotinas utilitarias e orquestradores em `app/scripts/**` (`bash/`, `operations/`, `powershell/`) no repositorio **Minecraft Core Server**. Todo script de automacao deve assegurar idempotencia, tratamento estrito de falhas sem erros silenciosos, seguranca na manipulacao de variaveis e aderencia aos limites de modularidade, em conformidade com `AGENTS.md` e `docs/engineering-senior-bar.md`.
 
-## Padroes por Tipo de Script
+---
 
-1. Scripts Bash (`app/scripts/bash/`):
-   - Cabecalho obrigatorio com `#!/usr/bin/env bash` e `set -euo pipefail`.
-   - Validacao sintatica obrigatoria via `bash -n` e analise estatica via Shellcheck.
-   - Nenhuma variavel de ambiente sensivel ou credencial deve ser exposta em texto plano.
-2. Scripts Python de Operacoes (`app/scripts/operations/`):
-   - O orquestrador `clean_workspace.py` e o ponto de entrada unico dos stages do Makefile.
-   - Scripts de operacoes devem tratar codigos de saida (exit codes) rigorosamente, abortando a execucao em caso de erro.
-   - Aplicam-se as mesmas regras de limite de 300 linhas por arquivo.
-3. Scripts PowerShell (`app/scripts/powershell/`):
-   - Restritos a funcoes auxiliares de suporte ao ambiente Windows do host (como liberacao de porta no firewall ou probes locais).
+## 1. Principios e Postura de Automacao
+
+- **Execucao Sem Falhas Silenciosas (Fail-Fast):** Nenhum comando intermediario, subshell ou pipeline pode falhar silenciosamente; todo script deve propagar e tratar rigorosamente os codigos de saida (`exit codes`), abortando imediatamente diante de erro.
+- **Idempotencia e Determinismo:** Executar uma rotina repetidas vezes sobre o mesmo estado deve produzir sempre o mesmo resultado seguro, sem efeitos colaterais destrutivos ou estados inconsistentes.
+- **Ponto Unico de Orquestracao (`clean_workspace.py`):** Os estagios do `Makefile` (`app-lint`, `app-validate`, `app-security`, `app-test`, `app-build` e limpeza) convergem para `app/scripts/operations/clean_workspace.py`, evitando logicas duplicadas em multiplos scripts.
+- **Confinamento Estrito de PowerShell:** Conforme a regra global do repositorio, todos os fluxos de desenvolvimento, build, lint e testes rodam exclusivamente no **WSL Linux**; scripts em `app/scripts/powershell/` ficam estritamente restritos a funcoes auxiliares de suporte ao ambiente Windows do host (como liberacao de porta no firewall ou probes locais).
+- **Seguranca e Higiene Visual:** **PT-BR** obrigatorio em docstrings, mensagens operacionais e commits; **zero comentarios** explicativos no codigo (preservando apenas shebangs `#!/...` e diretivas tecnicas inevitaveis de linters) e **zero emojis** em qualquer artefato.
+
+---
+
+## 2. Hard Gates de Scripts de Automacao (Inviolaveis)
+
+Nenhuma alteracao em `app/scripts/**` pode ser aprovada se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Cabecalho e Modo Estrito Bash** | Todo script em `app/scripts/bash/` deve iniciar com `#!/usr/bin/env bash` seguido de `set -euo pipefail`. |
+| **Validacao Sintatica e Shellcheck** | Todo script Bash deve passar obrigatoriamente por `bash -n` e analise estatica com **Shellcheck** sem alertas bloqueantes. |
+| **Protecao de Variaveis e Segredos** | Nenhuma variavel de ambiente sensivel, token ou credencial pode ser exposta em texto plano ou impressa na saida de scripts. |
+| **SSOT de Orquestracao Python** | `app/scripts/operations/clean_workspace.py` atua como ponto de entrada unico dos stages do `Makefile`. |
+| **Tratamento Rigoroso de Exit Codes** | Scripts em `app/scripts/operations/` devem verificar e propagar `exit codes` de subprocessos, abortando a execucao imediatamente em caso de falha. |
+| **Teto de Modularidade (300 Linhas)** | Aplicam-se integralmente aos scripts em `app/scripts/operations/` o limite maximo de **300 linhas** por arquivo e a auditoria de codigo morto pelo **Vulture** (`make app-lint`). |
+| **Restricao de Escopo PowerShell** | Scripts em `app/scripts/powershell/` sao restritos exclusivamente a tarefas auxiliares do host Windows (liberacao de porta no firewall ou probes locais), jamais substituindo comandos WSL Linux. |
+| **Zero Comentarios e Zero Emojis** | Proibido escrever comentarios explicativos nos scripts (excecao exclusiva: shebang `#!/usr/bin/env bash` e diretivas formais de linter) e proibido o uso de emojis. |
+
+---
+
+## 3. Especificacao Tecnica por Tipo de Script (`app/scripts/`)
+
+| Subdiretorio | Escopo e Finalidade | Requisitos Tecnicos Obrigatorios | Validadores |
+| :--- | :--- | :--- | :--- |
+| **`app/scripts/bash/`** | Automacoes de shell no ambiente **WSL Linux**. | Cabecalho `#!/usr/bin/env bash` + `set -euo pipefail`, quoting seguro de variaveis (`"$VAR"`), idempotencia e zero exposicao de segredos em texto plano. | `bash -n`, **Shellcheck**, `make app-lint` |
+| **`app/scripts/operations/`** | Orquestradores Python e rotinas de qualidade (`clean_workspace.py`, `gates_python.py`). | Ponto de entrada unico dos stages do `Makefile`, tratamento explicito de `exit codes` com abort imediato em erro, tipagem estrita (`Mypy --strict`) e maximo de **300 linhas** por arquivo. | `Ruff`, `Mypy`, `Vulture`, `Pylint`, `Bandit` |
+| **`app/scripts/powershell/`** | Suporte auxiliar exclusivo ao host Windows. | Restrito a operacoes de nivel de host Windows inacessiveis pelo WSL (como regras de porta no firewall do Windows ou probes locais), com tratamento explicito de erro (`$ErrorActionPreference = 'Stop'`). | Auditoria estrutural e revisao de escopo |
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer script em `app/scripts/**` que apresente:
+
+1. Script Bash em `app/scripts/bash/` sem `#!/usr/bin/env bash`, sem `set -euo pipefail`, com expansao de variaveis sem aspas ou com falhas reportadas por `bash -n` ou **Shellcheck**.
+2. Exposicao de senhas, tokens, chaves de API ou variaveis sensiveis em texto plano ou em logs de execucao.
+3. Logica de verificacao duplicada fora de `app/scripts/operations/clean_workspace.py` ou subprocesso Python ignorando `returncode` / suprimindo falhas silenciosamente.
+4. Arquivo Python em `app/scripts/operations/` excedendo **300 linhas**, contendo comentarios explicativos ou codigo morto detectado pelo **Vulture**.
+5. Script em `app/scripts/powershell/` utilizado para rodar build, lint, testes ou tarefas que pertencem ao ambiente **WSL Linux**.
+
+---
+
+## 5. Fontes Canonicas e Protocolo de Execucao
+
+Antes de criar ou modificar arquivos em `app/scripts/**`, consulte `AGENTS.md`, `docs/engineering-senior-bar.md` e `.agents/rules/mcs-repo-hygiene.mdc`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
+
+1. `bash -n` e **Shellcheck** em todos os scripts alterados de `app/scripts/bash/`.
+2. `make app-lint` (valida Ruff, Vulture, Pylint, limite de 300 linhas e conformidade estrutural).
+3. `make app-validate` e `make app-security` (valida Mypy `--strict` e Bandit nos scripts Python de operacoes).
+4. `python app/scripts/operations/clean_workspace.py --stage clean` seguido de `git status` antes do commit em **PT-BR**.

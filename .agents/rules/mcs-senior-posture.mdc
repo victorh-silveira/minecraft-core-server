@@ -3,13 +3,72 @@ description: Postura Senior de Engenharia — solidez técnica, design minimalis
 alwaysApply: true
 ---
 
-# Regra: Postura Senior de Engenharia
+# Postura Senior de Engenharia — Minecraft Core Server
 
-O desenvolvimento neste projeto exige rigor profissional, solidez nas decisoes e combate ativo ao desperdicio de complexidade.
+Contrato operacional global aplicado continuamente (`alwaysApply: true`) a todo o repositorio **Minecraft Core Server**. Estabelece a postura de solidez tecnica, minimalismo arquitetural, tratamento explicito de falhas na borda, imutabilidade por padrao e segregacao clara entre engenharia de software e operacoes de nuvem, em conformidade com `AGENTS.md`, `docs/engineering-senior-bar.md`, `.agents/rules/mcs-hexagonal.mdc` e `.agents/skills/mcs-senior-review`.
 
-## Diretrizes de Postura
+---
 
-1. Solucoes minimas e robustas: Escolha a solucao mais simples e elegante que resolva integralmente o problema. Nao introduza bibliotecas externas ou camadas artificiais desnecessarias.
-2. Trate a falha na borda: Trate excecoes e erros de rede nos adaptadores da camada de infraestrutura, convertendo-os em excecoes semânticas de aplicacao antes de atingir os casos de uso.
-3. Imutabilidade e previsibilidade: Modele objetos de dominio e dados de transferencia com estruturas imutaveis (`dataclass(frozen=True)` ou tipos primitivos protegidos).
-4. Separacao de responsabilidades: Respeite a fronteira entre as competencias de Software Engineering (logica, TDD, portas) e Cloud Ops (Docker, Kubernetes, Terraform).
+## 1. Principios e Postura Tecnica
+
+- **Minimalismo Elegante e Combate ao Overengineering:** Escolha sempre a solucao mais simples, coesa e robusta que resolva integralmente o problema; nunca introduza bibliotecas externas, abstracoes especulativas ou camadas artificiais sem justificativa real no dominio.
+- **Tratamento de Falhas na Borda (`infrastructure`):** Excecoes tecnicas, falhas de rede, timeouts e erros de serializacao ou disco devem ser capturados nos adaptadores de `app/src/infrastructure/` e convertidos em excecoes semanticas de aplicacao/dominio antes de alcancar os casos de uso (`app/src/application/`).
+- **Imutabilidade e Previsibilidade:** Objetos de dominio (`app/src/domain/`) e estruturas de transferencia de dados (DTOs) devem ser modelados com estruturas imutaveis (`@dataclass(frozen=True)` ou tipos primitivos protegidos), eliminando mutacao acidental de estado compartilhado.
+- **Separacao de Competencias (Software Engineering vs. Cloud Ops):** Mantenha fronteira nitida entre responsabilidades de Software Engineering (regras de dominio, portas, casos de uso, adaptadores Python e TDD) e Cloud Ops (Docker, Compose, Kubernetes/AKS, Terraform e pipelines CI/CD).
+- **Execucao via WSL Linux e Higiene Visual:** Todos os comandos e validacoes rodam exclusivamente no **WSL Linux**; **PT-BR** obrigatorio em docstrings, documentacao e commits, **zero comentarios** no codigo-fonte e **zero emojis** em qualquer artefato do repositorio.
+
+---
+
+## 2. Hard Gates de Postura Senior (Inviolaveis)
+
+Nenhuma entrega tecnica pode ser aprovada se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Solucoes Minimas e Robustas** | Adotar a solucao mais simples e direta que atenda integralmente aos requisitos; proibido adicionar dependencias externas ou camadas artificiais desnecessarias. |
+| **Traducao de Falhas na Borda** | Excecoes tecnicas e erros de rede devem ser tratados nos adaptadores de `infrastructure` e convertidos em excecoes semanticas de aplicacao antes de atingir os casos de uso. |
+| **Imutabilidade por Padrao** | Modelar entidades, value objects e DTOs com estruturas imutaveis (`dataclass(frozen=True)` ou tipos primitivos protegidos). |
+| **Segregacao Software vs. Cloud Ops** | Respeitar estritamente a fronteira entre engenharia de software (`app/src/`, `app/tests/`) e operacoes de infraestrutura (`infra/`, Docker, Kubernetes, Terraform). |
+| **Teto de Modularidade (300 Linhas)** | Nenhum arquivo Python em `app/src/**/*.py` ou `run.py` pode exceder **300 linhas**; decompor responsabilidades antes de atingir o limite. |
+| **Cobertura Branch 100% e Gates** | Manter **100% de cobertura branch** sob `make app-test` e aprovacao integral na cadeia crash-first (`make app-lint`, `make app-validate`, `make app-security`, `make app-test`, `make app-build`). |
+| **Zero Comentarios e Zero Emojis** | Proibido escrever comentarios no codigo-fonte e proibido o uso de emojis em codigo, logs, commits ou documentacao tecnica. |
+
+---
+
+## 3. Especificacao Tecnica da Postura de Design
+
+### 3.1 Minimalismo e Anti-Overengineering
+- **Biblioteca Padrao em Primeiro Lugar:** Priorize modulos nativos da `stdlib` (`dataclasses`, `pathlib`, `json`, `hashlib`, `typing`, `urllib`) antes de considerar pacotes externos; o cliente HTTP homologado para integracoes externas e `requests`.
+- **Abstracoes Justificadas:** Crie novos `Protocol` ou classes abstratas apenas quando houver fronteira real de I/O, rede, sistema de arquivos ou necessidade comprovada de isolamento para testes unitarios.
+
+### 3.2 Fronteira de Excecoes e Imutabilidade
+
+| Aspecto Arquitetural | Padrao Obrigatorio | Efeito no Sistema |
+| :--- | :--- | :--- |
+| **Tratamento de Excecoes** | Capturar falhas de transporte/I/O nos adaptadores de `app/src/infrastructure/` e converte-las em excecoes semanticas de aplicacao antes de retornar aos use cases. | Impede vazamento de excecoes de `requests`, `OSError` ou detalhes de protocolo HTTP para `application` e `domain`. |
+| **Modelagem de Dados** | Utilizar `@dataclass(frozen=True)` e tipos primitivos protegidos (como `tuple` em vez de `list` mutavel) para entidades, value objects e DTOs. | Garante previsibilidade, seguranca contra efeitos colaterais e validacao deterministica de invariantes na instanciacao. |
+| **Competencias de Equipe** | Isolar logica de aplicacao/TDD (`mcs-senior-software-engineer`) da orquestracao de contêineres/nuvem (`mcs-senior-cloud-ops`). | Evita acoplamento entre regras de sincronizacao de mods e topologia de deploy Docker ou Azure AKS. |
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer alteracao que apresente:
+
+1. Introducao de bibliotecas externas, padroes complexos ou camadas intermediarias sem ganho funcional real (overengineering).
+2. Excecoes cruas de rede, HTTP ou disco atravessando a fronteira de `infrastructure` diretamente para os casos de uso em `application`.
+3. Entidades, value objects ou DTOs mutaveis sem justificativa tecnica quando `@dataclass(frozen=True)` e tipos primitivos protegidos atendem ao dominio.
+4. Mistura de regras de negocio da aplicacao Python dentro de scripts de deploy, Dockerfiles, manifestos Kubernetes ou modulos Terraform (ou vice-versa).
+5. Arquivos ultrapassando **300 linhas**, comentarios explicativos no codigo-fonte ou queda da cobertura branch abaixo de **100%**.
+
+---
+
+## 5. Fontes Canonicas e Protocolo de Execucao
+
+Antes de desenhar ou implementar qualquer solucao, consulte `AGENTS.md`, `docs/engineering-senior-bar.md`, `.agents/rules/mcs-hexagonal.mdc` e `.agents/skills/mcs-senior-review`. Ao concluir, execute e colete evidencias no **WSL Linux**:
+
+1. `make app-lint` (valida estilo, ausencia de comentarios, codigo morto e fronteiras hexagonais)
+2. `make app-validate` (executa Mypy `--strict` validando tipagem e estruturas imutaveis)
+3. `make app-security` (executa auditorias de seguranca)
+4. `make app-test` (garante **100% de cobertura branch** nos fluxos principais e de traducao de excecoes)
+5. `make app-build` e `python app/scripts/operations/clean_workspace.py --stage clean` antes do commit em **PT-BR**.

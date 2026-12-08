@@ -4,13 +4,68 @@ globs: app/requirements*.txt,app/pyproject.toml
 alwaysApply: false
 ---
 
-# Regra: Gestao de Dependencias Python
+# Gestao de Dependencias Python — Minecraft Core Server
 
-A introducao ou atualizacao de dependencias no ambiente Python exige alinhamento triplo e auditoria de vulnerabilidades.
+Contrato operacional obrigatorio para introducao, atualizacao, remocao ou revisao de dependencias Python em `app/requirements*.txt` e `app/pyproject.toml` no repositorio **Minecraft Core Server**. Toda alteracao no grafo de pacotes deve garantir alinhamento entre manifestos, compatibilidade com **Python 3.13+**, minimalismo tecnico e ausencia absoluta de vulnerabilidades conhecidas (CVEs), em conformidade com `AGENTS.md`, `docs/engineering-python-deps.md` e `.agents/skills/mcs-python-deps`.
 
-## Procedimento Obrigatorio
+---
 
-1. Triplo alinhamento: Toda dependencia de producao deve constar em `app/pyproject.toml` (`[project.dependencies]`) e em `app/requirements.txt`. Dependencias de desenvolvimento devem constar em `[project.optional-dependencies.dev]` e em `app/requirements-dev.txt`.
-2. Fixacao e compatibilidade: Declarar restricoes de versao semanticamente compativeis com Python 3.13+.
-3. Auditoria de seguranca: Executar `pip-audit` sob `make app-security`. Nenhuma dependencia com vulnerabilidades conhecidas (CVEs) ativas pode ser introduzida.
-4. Minimalismo: Nao adicione bibliotecas para funcoes triviais suportadas nativamente pela biblioteca padrao do Python (`pathlib`, `json`, `dataclasses`, `urllib`).
+## 1. Principios e Postura de Gestao de Dependencias
+
+- **Alinhamento Sincronizado de Manifestos:** Os arquivos declarativos do projeto (`app/pyproject.toml`, `app/requirements.txt` e `app/requirements-dev.txt`) devem refletir exatamente o mesmo conjunto de pacotes e restricoes de versao, evitando divergencias entre instalacao local no WSL Linux, contêineres Docker e pipelines CI.
+- **Minimalismo e Preferencia pela Biblioteca Padrao:** Nenhuma biblioteca externa deve ser adicionada para funcoes triviais suportadas nativamente pela `stdlib` do Python (`pathlib`, `json`, `dataclasses`, `urllib`, `hashlib`, `typing`), mantendo a superficie de ataque e o peso da imagem minimos.
+- **Compatibilidade Deterministica (`Python 3.13+`):** Toda restricao de versao deve ser declarada de forma semantica e verificada para compatibilidade integral com **Python 3.13+**.
+- **Seguranca Continua (Zero CVEs):** Nenhuma dependencia com vulnerabilidades conhecidas (CVEs) ativas pode ser introduzida ou mantida no ambiente, sendo auditada obrigatoriamente pelo `pip-audit` em `make app-security`.
+- **Respeito a Arquitetura Hexagonal:** Dependencias de producao aprovadas (como o cliente HTTP homologado `requests`) ficam confinadas a camada `app/src/infrastructure/`, jamais importadas em `domain` ou `application`.
+- **Idioma e Higiene Visual:** **PT-BR** obrigatorio em documentacao tecnica e commits; **zero comentarios** nos arquivos de manifesto e **zero emojis** em qualquer artefato do repositorio.
+
+---
+
+## 2. Hard Gates de Dependencias Python (Inviolaveis)
+
+Nenhuma alteracao em `app/requirements*.txt` ou `app/pyproject.toml` pode ser aprovada se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Alinhamento de Producao** | Toda dependencia de producao deve constar simultaneamente em `app/pyproject.toml` (`[project.dependencies]`) e em `app/requirements.txt` com restricoes coerentes. |
+| **Alinhamento de Desenvolvimento** | Toda dependencia de desenvolvimento/qualidade deve constar simultaneamente em `app/pyproject.toml` (`[project.optional-dependencies.dev]`) e em `app/requirements-dev.txt`. |
+| **Compatibilidade Python 3.13+** | Todas as especificacoes de versao devem declarar restricoes semanticas compativeis com **Python 3.13+**. |
+| **Auditoria `pip-audit` (Zero CVEs)** | Execucao limpa de `pip-audit` sob `make app-security`; nenhuma dependencia com CVEs conhecidas ativas pode ser introduzida. |
+| **Minimalismo Tecnico (`stdlib`)** | Proibido adicionar pacotes externos para tarefas nativas de `pathlib`, `json`, `dataclasses`, `urllib` ou equivalentes da biblioteca padrao Python. |
+| **Higiene e Codigo Morto (`Vulture`)** | Dependencias removidas do codigo devem ser expurgadas dos manifestos; pacotes nao utilizados sao bloqueados por `make app-lint`. |
+| **Zero Comentarios e Zero Emojis** | Proibido inserir comentarios explicativos nos arquivos `requirements*.txt` ou `pyproject.toml` e proibido o uso de emojis. |
+
+---
+
+## 3. Matriz de Alinhamento de Manifestos
+
+| Escopo do Pacote | Declaracao no `app/pyproject.toml` | Arquivo Requirements Espelho | Exemplos de Uso |
+| :--- | :--- | :--- | :--- |
+| **Producao (Runtime)** | `[project.dependencies]` | `app/requirements.txt` | Cliente HTTP homologado (`requests`) e pacotes estritamente necessarios em runtime. |
+| **Desenvolvimento e QA** | `[project.optional-dependencies.dev]` | `app/requirements-dev.txt` | Ruff, Mypy, Vulture, Pylint, Bandit, Pip-audit, Pytest e ferramentas de verificacao local/CI. |
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer alteracao em dependencias que apresente:
+
+1. Pacote adicionado em `app/requirements.txt` sem entrada correspondente em `app/pyproject.toml` (`[project.dependencies]`), ou vice-versa.
+2. Ferramenta de desenvolvimento adicionada em `app/requirements-dev.txt` sem entrada correspondente em `[project.optional-dependencies.dev]`, ou vice-versa.
+3. Ausencia de restricao semantica de versao ou incompatibilidade com **Python 3.13+**.
+4. Vulnerabilidade reportada pelo `pip-audit` em `make app-security` ou tentativa de suprimir alertas de seguranca sem remediacao.
+5. Introducao de bibliotecas externas redundantes para manipulacao de caminhos, JSON, estruturas imutaveis ou utilitarios ja cobertos por `pathlib`, `json`, `dataclasses` e `urllib`.
+6. Dependencia orfa declarada nos arquivos sem uso efetivo no repositorio.
+
+---
+
+## 5. Fontes Canonicas e Protocolo de Execucao
+
+Antes de adicionar, atualizar ou remover qualquer pacote Python, consulte `AGENTS.md`, `docs/engineering-python-deps.md` e `.agents/skills/mcs-python-deps`. Execute obrigatoriamente no **WSL Linux**:
+
+1. Atualize em conjunto `app/pyproject.toml` e o respectivo arquivo `app/requirements.txt` ou `app/requirements-dev.txt`, mantendo restricoes semanticas compativeis com **Python 3.13+** e zero comentarios.
+2. `make app-install` (valida instalacao das dependencias no ambiente virtual WSL)
+3. `make app-lint` e `make app-validate` (verifica Vulture, Ruff, Pylint e Mypy `--strict`)
+4. `make app-security` (executa `pip-audit` confirmando zero CVEs ativas)
+5. `make app-test` (garante **100% de cobertura branch** apos atualizacao de pacotes)
+6. Sincronize `docs/engineering-python-deps.md` e `AGENTS.md` se houver mudanca na politica de dependencias e finalize com commit em **PT-BR** dentro do enum do `commitlint`.

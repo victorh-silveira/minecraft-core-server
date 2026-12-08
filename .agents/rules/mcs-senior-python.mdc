@@ -4,14 +4,75 @@ globs: app/src/**/*.py,app/tests/**/*.py,run.py
 alwaysApply: false
 ---
 
-# Regra: Barra Senior de Python
+# Barra Senior de Python — Minecraft Core Server
 
-Exige o uso avancado e moderno dos recursos do Python 3.13+, priorizando clareza, seguranca de tipos e performance.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de codigo Python em `app/src/**/*.py`, `app/tests/**/*.py` e `run.py` no repositorio **Minecraft Core Server**. Exige o dominio avancado e moderno dos recursos do **Python 3.13+**, priorizando seguranca estatica de tipos (`Mypy` com `strict = true`), desacoplamento estrutural via `typing.Protocol`, expressividade com `match/case` e tratamento rigoroso de excecoes, em conformidade com `AGENTS.md`, `docs/engineering-senior-bar.md`, `.agents/rules/mcs-hexagonal.mdc` e `.agents/rules/mcs-senior-posture.mdc`.
 
-## Padroes de Codigo
+---
 
-1. Tipagem estrita: Todo parametro e retorno de funcao/metodo deve ser tipado. O Mypy e configurado com `strict = true` e nao deve emitir nenhum alerta.
-2. Uso de Protocols: Utilize `typing.Protocol` para desacoplar interfaces e ports, evitando herancas desnecessarias.
-3. Tratamento de excecoes estruturado: Use blocos `try/except` especificos, tratando excecoes conhecidas (`requests.RequestException`, `json.JSONDecodeError`) e nunca capturando `Exception` de forma cega sem re-lancamento.
-4. Expressividade: Prefira pattern matching (`match/case`), pattern guards e unioes de tipos com pipe (`TypeA | TypeB`) aos metodos legados.
-5. Limite maximo: Funcoes curtas e objetivas; cada arquivo deve se manter estritamente abaixo do limite de 300 linhas.
+## 1. Principios e Postura Python 3.13+
+
+- **Tipagem Estatica Absoluta (`strict = true`):** Toda assinatura de funcao, metodo, atributo e contrato de dados deve declarar anotacoes completas de entrada e retorno, operando com zero alertas sob `Mypy` (`strict = true`).
+- **Desacoplamento Estrutural (`typing.Protocol`):** Interfaces e ports sao modelados com `typing.Protocol` para subtipagem estrutural limpa, eliminando hierarquias de heranca artificial entre camadas hexagonais.
+- **Tratamento Especifico e Rastreavel de Excecoes:** Blocos `try/except` capturam exclusivamente excecoes conhecidas e esperadas na borda (`requests.RequestException`, `json.JSONDecodeError`, `OSError`), vetando capturas cegas de `Exception` sem re-lancamento ou traducao semantica explicita.
+- **Expressividade Idiomatica do Python 3.13+:** Estruturas modernas como `match/case`, pattern guards (`case ... if ...:`) e unioes de tipos nativas com operador pipe (`TypeA | TypeB`, `T | None`) substituem construcoes legadas de tipagem e ramificacao.
+- **Modularidade e Higiene de Codigo:** Funcoes curtas, coesas e de responsabilidade unica dentro do teto estrito de **300 linhas** por arquivo (`app/src/**/*.py`, `app/tests/**/*.py`, `run.py`), com **zero comentarios** no codigo-fonte, **PT-BR** em docstrings/documentacao e **zero emojis**.
+
+---
+
+## 2. Hard Gates de Python Senior (Inviolaveis)
+
+Nenhuma entrega em `app/src/**/*.py`, `app/tests/**/*.py` ou `run.py` pode ser aprovada se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Tipagem Estrita (`Mypy strict = true`)** | Todo parametro e retorno de funcao ou metodo deve ser explicitamente tipado; o `Mypy` configurado com `strict = true` deve executar com zero alertas (`make app-validate`). |
+| **Protocols em Vez de Heranca** | Utilizar `typing.Protocol` para definir interfaces e ports em `app/src/application/`, evitando herancas desnecessarias. |
+| **Captura Especifica de Excecoes** | Blocos `try/except` devem tratar excecoes especificas (`requests.RequestException`, `json.JSONDecodeError`) e nunca capturar `Exception` de forma cega sem re-lancamento. |
+| **Sintaxe Moderna Python 3.13+** | Preferir `match/case`, pattern guards e unioes de tipos com pipe (`TypeA | TypeB`) aos recursos legados (`typing.Union`, `typing.Optional`, cadeias extensas de `isinstance`). |
+| **Teto Estrito de 300 Linhas** | Cada arquivo em `app/src/**/*.py`, `app/tests/**/*.py` e `run.py` deve manter-se estritamente abaixo do limite de **300 linhas**, com funcoes curtas e objetivas. |
+| **Zero Supressoes Paliativas** | Proibido usar `# type: ignore`, `# noqa` ou `# pragma: no cover` para mascarar falhas de tipagem ou ramos nao cobertos sem justificativa tecnica absoluta. |
+| **Cobertura Branch 100%** | Todas as ramificacoes de `match/case`, pattern guards e blocos `try/except` devem manter **100% de cobertura branch** sob `make app-test`. |
+| **Zero Comentarios e Zero Emojis** | Proibido inserir comentarios explicativos no codigo-fonte e proibido o uso de emojis em docstrings, strings ou commits. |
+
+---
+
+## 3. Especificacao Tecnica e Padroes Python 3.13+
+
+### 3.1 Substituicao de Construcoes Legadas por Idiomas Modernos
+
+| Recurso | Padrao Obrigatorio (Python 3.13+) | Construcao Legada / Bloqueada |
+| :--- | :--- | :--- |
+| **Unioes e Opcionais** | `str | None`, `ManifestoMod | ErroValidacao` | `Optional[str]`, `Union[A, B]` do modulo `typing` |
+| **Despacho e Validacao Estrutural** | `match evento:` com desestruturacao e pattern guards (`case {"status": int(code)} if code >= 500:`) | Cadeias longas e aninhadas de `if/elif isinstance(...)` |
+| **Contratos e Ports** | `class ModResolverPort(Protocol):` em `app/src/application/` | Classes base abstratas com heranca acoplada sem necessidade |
+| **Tratamento de Falhas de I/O** | `except (requests.RequestException, json.JSONDecodeError) as exc:` com conversao semantica | `except Exception:` silencioso ou sem re-lancamento |
+| **Estruturas de Dados** | `@dataclass(frozen=True, slots=True)` e colecoes nativas tipadas (`list[str]`, `dict[str, str]`, `tuple[Mod, ...]`) | `typing.List`, `typing.Dict`, `typing.Tuple` ou classes mutaveis sem invariantes |
+
+### 3.2 Disciplina de Excecoes e Modularidade
+- **Isolamento de Erros na Borda:** Nos adaptadores de `app/src/infrastructure/`, capture falhas especificas de rede e serializacao (`requests.RequestException`, `json.JSONDecodeError`, `OSError`) e traduza-as para excecoes semanticas de aplicacao preservando a cadeia original via `raise ErroAplicacao(...) from exc`.
+- **Decomposicao Preventiva:** Mantenha funcoes e metodos curtos, com baixa complexidade ciclomatica (aprovados por `Ruff` e `Pylint`), decompondo modulos antes que atinjam o teto de **300 linhas**.
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer codigo em `app/src/**/*.py`, `app/tests/**/*.py` ou `run.py` que apresente:
+
+1. Funcao, metodo ou fixture sem anotacoes completas de parametros e retorno, ou qualquer alerta emitido pelo `Mypy` (`strict = true`).
+2. Uso de `typing.Union`, `typing.Optional`, `typing.List` ou `typing.Dict` no lugar das sintaxes nativas do Python 3.13+ (`TypeA | TypeB`, `list[...]`, `dict[...]`).
+3. Uso de `except Exception:` capturando erros genericamente sem re-lancamento ou traducao especifica.
+4. Hierarquias de heranca para contratos de ports em vez de `typing.Protocol`.
+5. Arquivo ultrapassando **300 linhas**, funcoes monoliticas, comentarios explicativos no codigo-fonte ou cobertura branch inferior a **100%**.
+
+---
+
+## 5. Fontes Canonicas e Protocolo de Execucao
+
+Antes de escrever ou refatorar codigo Python, consulte `AGENTS.md`, `docs/engineering-senior-bar.md`, `.agents/rules/mcs-hexagonal.mdc` e `.agents/rules/mcs-senior-posture.mdc`. Valide obrigatoriamente no **WSL Linux**:
+
+1. `make app-lint` (valida Ruff, Pylint, Vulture, limite de 300 linhas e ausencia de comentarios)
+2. `make app-validate` (executa `Mypy` com `strict = true` confirmando zero alertas de tipagem)
+3. `make app-security` (executa Bandit e Pip-audit)
+4. `make app-test` (garante **100% de cobertura branch** sobre todos os casos de `match/case`, pattern guards e `try/except`)
+5. `make app-build` e `python app/scripts/operations/clean_workspace.py --stage clean` antes do commit em **PT-BR**.

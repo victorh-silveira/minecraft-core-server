@@ -4,14 +4,75 @@ globs: infra/**
 alwaysApply: false
 ---
 
-# Regra: Padroes de Infraestrutura e Docker
+# Padroes de Infraestrutura e Docker — Minecraft Core Server
 
-Esta regra estabelece as diretrizes para contêineres Docker, manifestos Kubernetes e modulos de infraestrutura como codigo (Terraform).
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de artefatos em `infra/**` (Dockerfiles, Docker Compose, manifestos Kubernetes/Kustomize e modulos Terraform) no repositorio **Minecraft Core Server**. Toda definicao de infraestrutura deve obedecer estritamente a seguranca por padrao, paridade entre ambientes e validacao estatica automatizada, em conformidade com `AGENTS.md`, `docs/infra-docker.md`, `docs/operations.md` e `docs/azure.md`.
 
-## Diretrizes de Entrega
+---
 
-1. Dockerfile: Adocao de multi-stage builds, usuario nao-root quando aplicavel e validacao continua via Hadolint.
-2. Paridade de desenvolvimento: O arquivo `infra/docker/docker-compose.yml` e a fonte da verdade para execucao local e deve espelhar com exatidao os volumes de `app/runtime/`.
-3. Kubernetes e Kustomize: Os manifestos em `infra/kubernetes/` dividem-se em `base/` e `overlays/prod/`, sendo estritamente validados pelo Kubeconform.
-4. Probes de saude: StatefulSets do servidor Minecraft devem possuir probes de startup, liveness e readiness baseadas na porta TCP de jogo (25565) ou RCON.
-5. Modulos Terraform: Definicoes de infraestrutura no Azure em `infra/terraform/` devem ser formatadas (`terraform fmt -check`), validadas com TFLint e inspecionadas por seguranca via Tfsec.
+## 1. Principios e Postura de Infraestrutura
+
+- **Paridade Deterministica de Ambientes:** O arquivo `infra/docker/docker-compose.yml` atua como fonte unica da verdade para execucao local e deve espelhar com exatidao os volumes de `app/runtime/` (`world`, `configs`, `mods`, `plugins`, `logs`, `database`), mantendo simetria com os Persistent Volume Claims do cluster Kubernetes.
+- **Seguranca e Menor Privilegio:** Imagens Docker devem adotar multi-stage builds enxutos, executar sob usuario `non-root` quando aplicavel e passar por inspecao continua de qualidade e vulnerabilidades.
+- **Infraestrutura Declarativa e Auditavel:** Manifestos Kubernetes (`infra/kubernetes/`) e modulos Terraform (`infra/terraform/`) devem ser versionados de forma modular, formatados e aprovados em validadores de schema e seguranca antes de qualquer integracao.
+- **Execucao Exclusiva em WSL Linux:** Todos os comandos de validacao, lint e build de infraestrutura devem executar exclusivamente no ambiente **WSL Linux** (proibido CMD ou PowerShell nativo).
+- **Idioma e Higiene Visual:** **PT-BR** obrigatorio em documentacao operacional e commits; **zero comentarios** no codigo de infraestrutura e **zero emojis** em qualquer artefato do repositorio.
+
+---
+
+## 2. Hard Gates de Infraestrutura e IaC (Inviolaveis)
+
+Nenhuma alteracao em `infra/**` pode ser considerada concluida se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Multi-Stage e Non-Root (Dockerfile)** | Dockerfiles devem adotar multi-stage builds, configurar usuario `non-root` quando aplicavel e passar sem erros no **Hadolint** (`make app-lint`). |
+| **SSOT de Desenvolvimento Local** | `infra/docker/docker-compose.yml` e a fonte da verdade para execucao local e deve espelhar com exatidao os volumes de `app/runtime/`. |
+| **Segregacao de Dados de Runtime** | Nenhum dado mutavel do servidor (`world`, `configs`, `mods`, `plugins`, `logs`, `database`) pode ser gravado sob `app/src/` ou embutido na imagem Docker. |
+| **Estrutura Kustomize e Kubeconform** | Os manifestos em `infra/kubernetes/` devem dividir-se estritamente em `base/` e `overlays/prod/` e ser aprovados pelo **Kubeconform** (`make app-validate`). |
+| **Probes de Saude no StatefulSet** | `StatefulSets` do servidor Minecraft devem declarar probes de `startup`, `liveness` e `readiness` baseadas na porta TCP de jogo (`25565`) ou no protocolo RCON. |
+| **Conformidade Terraform (Azure)** | Definicoes em `infra/terraform/` devem passar em `terraform fmt -check`, **TFLint**, `terraform validate` e **Tfsec** (`make app-security`). |
+| **Zero Credenciais Estaticas** | Proibido gravar segredos, tokens, arquivos `.env` ou chaves estaticas em Dockerfiles, Compose, manifestos YAML ou arquivos HCL Terraform. |
+| **Zero Comentarios e Zero Emojis** | Proibido inserir comentarios explicativos no codigo de infraestrutura (`infra/**`) e proibido o uso de emojis. |
+
+---
+
+## 3. Especificacao Tecnica por Superficie (`infra/**`)
+
+### 3.1 Contêineres e Docker Compose (`infra/docker/`)
+- **Dockerfile:** Separar estagios de construcao e runtime, minimizar camadas, definir manipulador adequado de sinais no PID 1 e aplicar usuario `non-root` sempre que aplicavel, sob validacao continua do **Hadolint** e escaneamento **Trivy** (`make app-security`).
+- **Orquestracao Local (`infra/docker/docker-compose.yml`):** Manter mapeamento fiel dos diretorios de `app/runtime/` (`world`, `configs`, `mods`, `plugins`, `logs`, `database`), definindo limites explicitos de recursos e variaveis parametrizadas fora do controle de versao.
+
+### 3.2 Kubernetes e Kustomize (`infra/kubernetes/`)
+- **Organizacao:** Estruturar recursos base reutilizaveis em `infra/kubernetes/base/` e customizacoes especificas de producao (Azure AKS) em `infra/kubernetes/overlays/prod/`.
+- **Resiliencia do Servidor:** Configurar obrigatoriamente `startupProbe`, `livenessProbe` e `readinessProbe` nos `StatefulSets` do servidor Minecraft apontando para a porta TCP `25565` ou RCON, calibrando tempos de inicializacao compativeis com o carregamento do Forge (`26.3` / `66.0.6`).
+- **Validacao de Schema:** Executar **Kubeconform** via `make app-validate` para garantir conformidade de API e esquemas Kubernetes.
+
+### 3.3 Terraform e Cloud Azure (`infra/terraform/`)
+- **Modularidade:** Isolar componentes reutilizaveis em `infra/terraform/modules/` e instancia-los em `infra/terraform/live/prod/`.
+- **Pipeline de Conformidade IaC:** Garantir formatacao canonica (`terraform fmt -check`), analise estatica com **TFLint**, validacao estrutural (`terraform validate`) e auditoria de seguranca com **Tfsec** via `make app-security`.
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer alteracao em `infra/**` que apresente:
+
+1. Dockerfile sem multi-stage build, rodando como `root` sem justificativa tecnica ou reprovado pelo Hadolint/Trivy.
+2. Divergencia entre os volumes declarados em `infra/docker/docker-compose.yml` e a estrutura de `app/runtime/`.
+3. Manifestos em `infra/kubernetes/` fora da divisao `base/` e `overlays/prod/` ou com erros reportados pelo Kubeconform.
+4. `StatefulSet` do Minecraft sem `startupProbe`, `livenessProbe` ou `readinessProbe` configuradas na porta TCP `25565` ou RCON.
+5. Arquivos Terraform em `infra/terraform/` fora do padrao `terraform fmt -check` ou com alertas no TFLint ou Tfsec.
+6. Comentarios explicativos em arquivos Docker, YAML ou HCL dentro de `infra/**`, segredos embutidos ou emojis.
+
+---
+
+## 5. Fontes Canonicas e Protocolo de Execucao
+
+Antes de alterar qualquer arquivo em `infra/**`, consulte `AGENTS.md`, `docs/infra-docker.md`, `docs/operations.md`, `docs/azure.md` e `.agents/skills/mcs-infra-stack`. Ao concluir qualquer mudanca, execute e colete evidencias no **WSL Linux**:
+
+1. `make app-lint` (Hadolint e verificacoes estruturais)
+2. `make app-validate` (Kubeconform e validacoes de schema)
+3. `make app-security` (Trivy e Tfsec)
+4. `terraform fmt -check`, TFLint e `terraform validate` (quando houver alteracao em `infra/terraform/`)
+5. Sincronize `docs/` e `AGENTS.md` conforme `mcs-surface-sync` e finalize com commit em **PT-BR** dentro do enum do `commitlint`.

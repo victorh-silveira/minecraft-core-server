@@ -3,13 +3,64 @@ description: Higiene e Prevencao de Codigo Morto — deteccao via Vulture e limp
 alwaysApply: true
 ---
 
-# Regra: Higiene e Prevencao de Codigo Morto
+# Higiene e Prevencao de Codigo Morto — Minecraft Core Server
 
-O repositorio deve se manter enxuto e livre de residuos tecnicos, modulos nao utilizados ou arquivos temporarios de execucoes passadas.
+Contrato operacional global aplicado continuamente (`alwaysApply: true`) ao repositorio **Minecraft Core Server**. Garante que o controle de versao e o workspace local no **WSL Linux** permaneçam enxutos, deterministicos e livres de codigo morto, modulos ociosos ou residuos efemeros de execucoes anteriores, em conformidade com `AGENTS.md`, `docs/engineering-repo-hygiene.md` e `.agents/skills/mcs-repo-hygiene`.
 
-## Diretrizes de Higiene
+---
 
-1. Deteccao de codigo morto: A ferramenta Vulture e executada automaticamente sob `make app-lint` em `app/src`, `app/scripts/operations` e `run.py`. Nenhuma funcao, classe ou variavel sem uso e tolerada.
-2. Limpeza de artefatos efemeros: Arquivos temporarios (`_tmp*`, `.coverage`, `*.pyc`, `__pycache__`, `.pytest_cache`) devem ser eliminados pelo stage `clean` do orquestrador (`python clean_workspace.py --stage clean`).
-3. Auditoria de git status: Antes de concluir qualquer tarefa, certifique-se de que nenhum arquivo nao rastreado (untracked) indesejado permaneceu no disco.
-4. Preservacao de runtime: Nunca remova arquivos `.gitkeep` versionados em `app/runtime/` durante rotinas de limpeza.
+## 1. Principios e Postura de Higiene
+
+- **Zero Codigo Morto (Vulture):** Toda funcao, classe, metodo, importacao ou variavel deve ter uso ativo e comprovado; qualquer elemento ocioso bloqueia imediatamente a integracao via **Vulture** em `make app-lint`.
+- **Higiene Deterministica do Workspace:** Artefatos temporarios gerados por testes, cobertura ou compilacao de bytecode nunca permanecem soltos no diretorio de trabalho, sendo expurgados pelo estagio `clean` do orquestrador (`clean_workspace.py`).
+- **Integridade da Estrutura Versionada:** A limpeza de residuos efemeros atua cirurgicamente sobre temporarios e caches, preservando integralmente os marcadores `.gitkeep` versionados em `app/runtime/` (`world`, `configs`, `mods`, `plugins`, `logs`, `database`).
+- **Controle Rigoroso de `git status`:** Nenhuma tarefa pode ser encerrada com arquivos nao rastreados (`untracked`) indesejados no disco.
+- **Execucao via WSL Linux e Higiene Visual:** Todos os comandos de limpeza e auditoria rodam exclusivamente no **WSL Linux**; **PT-BR** obrigatorio em documentacao e commits, **zero comentarios** no codigo-fonte e **zero emojis** em qualquer artefato do repositorio.
+
+---
+
+## 2. Hard Gates de Higiene e Codigo Morto (Inviolaveis)
+
+Nenhuma entrega pode ser considerada concluida se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Deteccao de Codigo Morto (`Vulture`)** | Execucao limpa do **Vulture** sob `make app-lint` cobrindo `app/src`, `app/scripts/operations` e `run.py`; nenhuma funcao, classe ou variavel sem uso e tolerada. |
+| **Expurgo de Artefatos Efemeros** | Arquivos temporarios (`_tmp*`, `.coverage`, `*.pyc`, `__pycache__`, `.pytest_cache`) devem ser eliminados pelo stage `clean` do orquestrador (`python clean_workspace.py --stage clean`). |
+| **Auditoria de `git status`** | Antes de concluir qualquer tarefa, confirmar via `git status` que nenhum arquivo nao rastreado (`untracked`) indesejado permaneceu no disco. |
+| **Preservacao de `.gitkeep` em `app/runtime/`** | Nunca remover arquivos `.gitkeep` versionados em `app/runtime/` durante rotinas de limpeza ou manutencao. |
+| **Integridade do Analisador** | Proibido desativar o Vulture, criar whitelists artificiais ou silenciar alertas de codigo nao utilizado sem causa raiz legitima. |
+| **Zero Comentarios e Zero Emojis** | Proibido deixar trechos de codigo comentados, comentarios explicativos no codigo-fonte ou emojis em qualquer artefato. |
+
+---
+
+## 3. Matriz de Auditoria e Limpeza do Workspace
+
+| Categoria | Escopo / Padroes | Mecanismo Canonico | Politica Operacional |
+| :--- | :--- | :--- | :--- |
+| **Codigo Morto Python** | `app/src`, `app/scripts/operations`, `run.py` | **Vulture** (`make app-lint`) | Bloqueia funcoes, classes, variaveis e imports nao utilizados em modo crash-first. |
+| **Artefatos Temporarios** | `_tmp*`, `.coverage`, `*.pyc`, `__pycache__`, `.pytest_cache` | `python clean_workspace.py --stage clean` | Eliminacao deterministica antes do fechamento da tarefa e do commit. |
+| **Estrutura de Runtime** | `app/runtime/{world,configs,mods,plugins,logs,database}/.gitkeep` | Preservacao explicita no orquestrador e Git | Marcadores `.gitkeep` devem permanecer intactos e rastreados no controle de versao. |
+| **Arvore de Trabalho Git** | Todos os arquivos nao rastreados (`untracked`) | `git status` no **WSL Linux** | Nenhum arquivo residual, log local ou binario temporario pode restar no disco ao concluir. |
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer alteracao ou encerramento de tarefa que apresente:
+
+1. Funcoes, classes, metodos, variaveis ou modulos orfaos reportados pelo **Vulture** em `app/src`, `app/scripts/operations` ou `run.py`.
+2. Codigo antigo mantido como bloco comentado em vez de removido do repositorio.
+3. Residuos como `_tmp*`, `.coverage`, `*.pyc`, `__pycache__` ou `.pytest_cache` abandonados sem execucao do estagio `clean` (`python clean_workspace.py --stage clean`).
+4. Exclusao acidental de arquivos `.gitkeep` versionados dentro de `app/runtime/`.
+5. Encerramento de entrega com arquivos `untracked` indesejados visiveis no `git status`.
+
+---
+
+## 5. Fontes Canonicas e Protocolo de Execucao
+
+Antes de concluir qualquer tarefa no repositorio, consulte `AGENTS.md`, `docs/engineering-repo-hygiene.md` e `.agents/skills/mcs-repo-hygiene`, e execute obrigatoriamente no **WSL Linux**:
+
+1. `make app-lint` (valida ausencia de codigo morto via **Vulture** em `app/src`, `app/scripts/operations` e `run.py`).
+2. `python clean_workspace.py --stage clean` (remove `_tmp*`, `.coverage`, `*.pyc`, `__pycache__` e `.pytest_cache`, preservando `.gitkeep` em `app/runtime/`).
+3. `git status` (confirma ausencia total de arquivos `untracked` indesejados e preservacao dos `.gitkeep` antes do commit em **PT-BR**).

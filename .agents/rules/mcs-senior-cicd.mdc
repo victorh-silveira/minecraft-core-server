@@ -4,13 +4,76 @@ globs: .github/**
 alwaysApply: false
 ---
 
-# Regra: Barra Senior de CI/CD
+# Barra Senior de CI/CD — Minecraft Core Server
 
-As esteiras de integracao e entrega continua em `.github/workflows/` automatizam a garantia de qualidade e publicacao do projeto.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de workflows, actions e automacoes de integracao e entrega continua em `.github/**` no repositorio **Minecraft Core Server**. As esteiras em `.github/workflows/` devem espelhar fielmente os portoes locais do `Makefile` e do orquestrador `clean_workspace.py`, operar com cache deterministico, aplicar `[skip-cd]` com seguranca e eliminar qualquer credencial estatica, em conformidade com `AGENTS.md`, `docs/operations.md`, `docs/azure.md` e `.agents/skills/mcs-senior-cloud-ops`.
 
-## Diretrizes de CI/CD
+---
 
-1. Espelhamento local e remoto: Os jobs do GitHub Actions devem executar exatamente os mesmos comandos que o desenvolvedor executa localmente via `clean_workspace.py` e `Makefile`.
-2. Otimizacao de cache: Utilizacao de cache eficiente para dependencias Python (`~/.cache/pip`), plugins do TFLint (`~/.tflint.d/plugins`) e binarios do Actionlint.
-3. Skip-CD consciente: Commits que alterem exclusivamente documentacao ou metadados de infraestrutura devem incluir a flag `[skip-cd]` no cabecalho para economizar tempo de execucao, mantendo a integridade da esteira.
-4. Seguranca de secrets: Proibido o uso de senhas ou tokens gravados em texto claro nos workflows; utilize variaveis de ambiente vinculadas a GitHub Secrets ou federacao OIDC.
+## 1. Principios e Postura de CI/CD
+
+- **Paridade Absoluta Local e Remota:** Os jobs do GitHub Actions devem executar exatamente os mesmos comandos que o engenheiro executa localmente no **WSL Linux** via `app/scripts/operations/clean_workspace.py` e `Makefile` (`make app-lint`, `make app-validate`, `make app-security`, `make app-test`, `make app-build`), impedindo divergencias entre ambiente de desenvolvimento e esteira.
+- **Eficiencia com Cache Deterministico:** A esteira deve reduzir tempo de execucao e consumo de rede utilizando cache inteligente e versionado para dependencias Python (`~/.cache/pip`), plugins do TFLint (`~/.tflint.d/plugins`) e binarios do Actionlint.
+- **Economia Consciente via `[skip-cd]`:** Commits que alterem exclusivamente documentacao ou metadados de infraestrutura devem incluir a flag `[skip-cd]` no cabecalho para evitar ciclos desnecessarios de deploy, preservando integralmente os portoes de validacao aplicaveis.
+- **Autenticacao Federada e Zero Segredos em Texto Claro:** Senhas, chaves de API e tokens em texto claro (incluindo `ARM_CLIENT_SECRET`) sao terminantemente proibidos nos workflows; toda autenticacao usa federacao OIDC ou variaveis vinculadas a GitHub Secrets.
+- **Validacao Estatica dos Workflows (`Actionlint`):** Todo arquivo em `.github/workflows/` deve ser validado pelo **Actionlint** sem alertas bloqueantes.
+- **Idioma e Higiene Visual:** **PT-BR** obrigatorio em nomes descritivos, documentacao e commits; **zero comentarios** nos arquivos YAML de workflow e **zero emojis** em qualquer artefato do repositorio.
+
+---
+
+## 2. Hard Gates de CI/CD (Inviolaveis)
+
+Nenhuma alteracao em `.github/**` pode ser considerada concluida se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Espelhamento Local e Remoto** | Os jobs do GitHub Actions devem invocar exatamente os mesmos comandos executados localmente via `clean_workspace.py` e `Makefile`, sem scripts paralelos divergentes. |
+| **Cache Inteligente Configurado** | Os workflows devem configurar cache eficiente para dependencias Python (`~/.cache/pip`), plugins do TFLint (`~/.tflint.d/plugins`) e binarios do Actionlint. |
+| **Uso Consciente de `[skip-cd]`** | Commits que alterem exclusivamente documentacao ou metadados de infraestrutura devem incluir `[skip-cd]` no cabecalho, mantendo a integridade dos checks de validacao. |
+| **Seguranca de Secrets e OIDC** | Proibido gravar senhas, tokens ou credenciais em texto claro nos workflows; exigir federacao OIDC ou referencia explicita a GitHub Secrets. |
+| **Conformidade Estatica (`Actionlint`)** | Todos os arquivos em `.github/workflows/` devem passar na validacao do **Actionlint** e do **Gitleaks** (`make app-security`). |
+| **Ordem Crash-First dos Portoes** | A pipeline de integracao continua deve respeitar a ordem crash-first (`make app-lint` -> `make app-validate` -> `make app-security` -> `make app-test` -> `make app-build`) com **100% de cobertura branch**. |
+| **Zero Comentarios e Zero Emojis** | Proibido adicionar comentarios explicativos (`#`) nos arquivos YAML de `.github/` e proibido o uso de emojis em nomes de jobs, steps ou logs. |
+
+---
+
+## 3. Especificacao Tecnica das Esteiras (`.github/workflows/`)
+
+### 3.1 Paridade de Execucao (`clean_workspace.py` e `Makefile`)
+- **Fonte Unica de Comandos:** Cada etapa de qualidade na esteira delega diretamente aos alvos oficiais do `Makefile` e ao orquestrador `app/scripts/operations/clean_workspace.py`, garantindo que qualquer falha detectada no GitHub Actions seja reproduzivel localmente no **WSL Linux**.
+- **Proibicao de Bypass:** Nenhum job pode rebaixar `fail-under`, ignorar erros com `continue-on-error: true` em portoes obrigatorios ou suprimir analisadores.
+
+### 3.2 Matriz de Cache Inteligente
+
+| Artefato Cacheado | Caminho no Runner | Estrategia de Chave e Beneficio |
+| :--- | :--- | :--- |
+| **Dependencias Python** | `~/.cache/pip` | Chave ancorada no hash de `app/requirements.txt`, `app/requirements-dev.txt` e `app/pyproject.toml`, acelerando a instalacao deterministica. |
+| **Plugins do TFLint** | `~/.tflint.d/plugins` | Chave ancorada na configuracao do TFLint e arquivos HCL de `infra/terraform/`, evitando downloads repetidos de provedores Azure. |
+| **Binarios do Actionlint** | Diretorio de instalacao do binario Actionlint | Chave vinculada a versao fixada do Actionlint para validacao imediata da sintaxe e semantica dos workflows. |
+
+### 3.3 Governanca de `[skip-cd]` e Seguranca de Credenciais
+- **Acionamento de `[skip-cd]`:** Quando um commit modificar exclusivamente arquivos de documentacao (`docs/`, `*.md`) ou metadados de infraestrutura sem impacto em runtime/deploy, o cabecalho do commit em **PT-BR** deve conter `[skip-cd]` para suprimir apenas a etapa de entrega continua (CD), mantendo ativos os portoes de integridade documental e validacao.
+- **Identidade e Segredos:** Autenticacoes com Azure AKS e servicos externos utilizam exclusivamente federacao OIDC (`id-token: write`) ou segredos injetados via `${{ secrets.* }}`, sem exposicao em logs ou variaveis em texto claro.
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer alteracao em `.github/**` que apresente:
+
+1. Comandos inline no YAML duplicando ou divergindo da logica de `app/scripts/operations/clean_workspace.py` e do `Makefile`.
+2. Ausencia de cache para `~/.cache/pip`, `~/.tflint.d/plugins` ou binarios do Actionlint, ou chaves de cache nao deterministicas.
+3. Uso indiscriminado de `[skip-cd]` em commits que alteram codigo-fonte (`app/src/`), manifestos de mods ou infraestrutura produtiva, ou omissao de `[skip-cd]` em commits puramente documentais/metadados.
+4. Credenciais, tokens, chaves de API ou `ARM_CLIENT_SECRET` em texto claro nos arquivos YAML, ou falhas reportadas pelo **Actionlint** e **Gitleaks**.
+5. Presenca de comentarios explicativos (`#`) nos workflows ou uso de emojis em nomes de steps e mensagens.
+
+---
+
+## 5. Fontes Canonicas e Protocolo de Execucao
+
+Antes de criar ou modificar workflows em `.github/workflows/`, consulte `AGENTS.md`, `docs/operations.md`, `docs/azure.md`, `.agents/rules/mcs-senior-cloud.mdc` e `.agents/skills/mcs-senior-cloud-ops`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
+
+1. **Actionlint** sobre todos os workflows alterados em `.github/workflows/`.
+2. `make app-lint` e `make app-validate` (verifica estrutura, schemas e conformidade).
+3. `make app-security` (executa Gitleaks, Trivy, Tfsec, Bandit e Pip-audit).
+4. Sincronize `docs/operations.md` e `AGENTS.md` conforme `mcs-surface-sync` e finalize com commit em **PT-BR** (incluindo `[skip-cd]` no cabecalho quando aplicavel).

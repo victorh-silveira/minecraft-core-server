@@ -4,14 +4,68 @@ globs: app/src/domain/**/*.py
 alwaysApply: false
 ---
 
-# Regra: Pureza do Dominio
+# Pureza do Dominio — Minecraft Core Server
 
-A camada `domain` representa o nucleo de regras de negocio do servidor e deve permanecer totalmente pura e agnostica a qualquer tecnologia de infraestrutura.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de codigo em `app/src/domain/**/*.py` no repositorio **Minecraft Core Server**. A camada `domain` representa o nucleo soberano de regras de negocio do servidor e deve permanecer 100% pura, deterministica e agnostica a qualquer tecnologia de infraestrutura, transporte ou apresentacao, em conformidade com `AGENTS.md`, `docs/arquitetura.md` e `.agents/rules/mcs-hexagonal.mdc`.
 
-## Diretrizes Mandatorias
+---
 
-1. Isolamento de dependencias: Proibido importar `application`, `infrastructure`, `presentation` ou quaisquer bibliotecas de terceiros (como `requests`, frameworks web, drivers de banco).
-2. Entidades e Value Objects: As entidades devem ser imutaveis ou ricas em comportamento, validando seus proprios invariantes na instanciacao.
-3. Sem I/O e sem efeitos colaterais: O dominio nao realiza leitura ou gravacao em disco, comunicacao de rede ou chamadas de sistema operacional.
-4. Proibicao de logs: E estritamente vedada a utilizacao de loggers dentro de entidades ou domain services.
-5. Regras de saida e calculos: Formatacoes de dados de dominio, calculos de checksum e regras de negocio pertencem a esta camada.
+## 1. Principios e Soberania do Nucleo
+
+- **Isolamento Tecnologico Absoluto:** O dominio conhece apenas conceitos do problema (mods, manifestos, versoes, hashes, regras de sincronizacao e validacao) e depende exclusivamente da biblioteca padrao Python (`stdlib`) sem operacoes de I/O.
+- **Imutabilidade e Auto-Validacao:** Entidades e Value Objects devem ser imutaveis por padrao ou ricos em comportamento, garantindo que nenhum objeto exista em estado invalido ao validar seus proprios invariantes no momento da instanciacao.
+- **Determinismo e Ausencia de Efeitos Colaterais:** Toda operacao de dominio e pura; dadas as mesmas entradas em memoria, produz sempre o mesmo resultado sem tocar disco, rede ou sistema operacional.
+- **Silencio Absoluto de Telemetria:** O nucleo nao emite logs nem conhece mecanismos de observabilidade; eventos operacionais sao responsabilidade exclusiva das camadas externas (`infrastructure` e `presentation`).
+- **Idioma e Higiene de Codigo:** **PT-BR** obrigatorio em documentacao, mensagens de excecao de dominio e commits; **zero comentarios** no codigo-fonte, tipagem estrita (`Mypy --strict`) e **zero emojis**.
+
+---
+
+## 2. Hard Gates da Camada Domain (Inviolaveis)
+
+Nenhuma alteracao em `app/src/domain/**/*.py` pode ser aprovada se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Isolamento de Camadas Internas** | Proibido importar qualquer modulo de `application`, `infrastructure` ou `presentation`. |
+| **Isolamento de Bibliotecas Externas** | Proibido importar bibliotecas de terceiros (`requests`, frameworks web, drivers de banco de dados, SDKs externos ou parsers de infra). |
+| **Zero I/O e Efeitos Colaterais** | Proibido realizar leitura/gravacao em disco (`open`, `Path.read_text`, `Path.write_bytes`), comunicacao de rede (`socket`, HTTP) ou chamadas de sistema operacional (`os`, `subprocess`). |
+| **Proibicao de Logs** | Estritamente vedado importar `logging`, instanciar loggers ou invocar `log_event` dentro de entidades, value objects ou domain services. |
+| **Imutabilidade e Invariantes** | Entidades e Value Objects devem ser imutaveis (`frozen=True`) ou ricos em comportamento, validando todos os seus invariantes na instanciacao (`__post_init__`). |
+| **Soberania de Regras e Calculos** | Regras de negocio, formatacoes de dados de dominio e calculos puros de checksum (ex.: integridade SHA-256 em memoria) residem exclusivamente nesta camada. |
+| **Teto de Modularidade (300 Linhas)** | Nenhum arquivo em `app/src/domain/**/*.py` pode exceder **300 linhas**. |
+| **Tipagem Estrita e Zero Comentarios** | Codigo 100% tipado (`Mypy --strict`), aprovado em `Ruff`, `Vulture` e `Pylint`, com **zero comentarios** no codigo-fonte. |
+| **Cobertura Branch 100%** | Toda regra, ramificacao e excecao de dominio deve atingir **100% de cobertura branch** via `app/tests/unit/domain/` sob `make app-test`. |
+
+---
+
+## 3. Especificacao Tecnica de Modelagem (`app/src/domain/`)
+
+### 3.1 Entidades, Value Objects e Invariantes
+- **Construcao Segura:** Modele Value Objects e Entidades preferencialmente com `@dataclass(frozen=True)`, encapsulando validacoes de formato, limites e consistencia interna em `__post_init__` e lancando excecoes semanticas proprias do dominio em caso de violacao.
+- **Comportamento Rico:** Regras de comparacao, elegibilidade de atualizacao, normalizacao e transicoes de estado devem residir como metodos coesos nas proprias entidades ou value objects, evitando modelos anemicos.
+
+### 3.2 Servicos de Dominio, Formatacoes e Checksums
+- **Computacao Pura:** Formatacoes canonicas de dados de dominio, regras de resolucao de manifesto e calculos/comparacoes de checksum (como verificacao de digest SHA-256 sobre dados ja carregados em memoria) pertencem ao dominio e devem operar sem acesso ao sistema de arquivos ou rede.
+- **Contratos Limpos:** Quando o dominio precisar expressar necessidade de colaboracao externa sem acoplar-se a implementacoes, defina interfaces/contratos puros ou delegue a coordenacao aos casos de uso em `app/src/application/`.
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer codigo em `app/src/domain/**/*.py` que apresente:
+
+1. Imports de `app.src.application`, `app.src.infrastructure`, `app.src.presentation` ou bibliotecas externas como `requests`.
+2. Acesso direto a `app/runtime/`, `open()`, `pathlib` para leitura/escrita em disco, `os.environ`, `subprocess` ou chamadas de rede.
+3. Uso de `logging.getLogger(...)` ou `log_event(...)` dentro de entidades, value objects ou servicos de dominio.
+4. Entidades mutaveis sem controle de invariantes ou logica de negocio/checksum vazada para adapters de infraestrutura ou CLI.
+5. Arquivos ultrapassando **300 linhas**, comentarios explicativos no codigo, ausencia de anotacoes de tipo ou cobertura branch inferior a **100%**.
+
+---
+
+## 5. Fontes Canonicas e Verificacao
+
+Antes de criar ou alterar arquivos em `app/src/domain/`, consulte `AGENTS.md`, `docs/arquitetura.md`, `.agents/rules/mcs-hexagonal.mdc` e `.agents/skills/mcs-hexagonal-tdd`. Valide obrigatoriamente no **WSL Linux**:
+
+- `make app-lint` (Ruff, Vulture, Pylint e verificacoes de fronteiras de importacao)
+- `make app-validate` (Mypy `--strict`)
+- `make app-test` (**100% de cobertura branch** em `domain`)

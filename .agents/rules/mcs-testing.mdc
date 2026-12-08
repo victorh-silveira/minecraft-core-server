@@ -4,19 +4,84 @@ globs: app/tests/**/*.py
 alwaysApply: false
 ---
 
-# Regra: Padroes de Testes e TDD
+# Padroes de Testes e TDD — Minecraft Core Server
 
-Toda alteracao de funcionalidade ou correcao de defeito deve ser conduzida pelo ciclo de Desenvolvimento Orientado a Testes (TDD).
+Contrato operacional obrigatorio para criacao, alteracao e revisao de testes automatizados em `app/tests/**/*.py` no repositorio **Minecraft Core Server**. Toda alteracao de funcionalidade ou correcao de defeito deve ser conduzida pelo ciclo de **Desenvolvimento Orientado a Testes (TDD)**, respeitando a piramide hexagonal de testes, o isolamento absoluto de ambiente e a meta inegociavel de **100% de cobertura branch** sob `make app-test`, em conformidade com `AGENTS.md`, `docs/arquitetura.md`, `docs/engineering-senior-bar.md` e `.agents/skills/mcs-hexagonal-tdd`.
 
-## Estrutura da Suite de Testes
+---
 
-- `app/tests/unit/domain/`: Testes puros de logica e invariantes de entidades e servicos. Nao utilize mocks.
-- `app/tests/unit/application/`: Testes de Use Cases utilizando fakes em memoria que implementam os Ports. Evite mocks com acoplamento a chamadas internas.
-- `app/tests/unit/infrastructure/` e `app/tests/integration/`: Testes de adaptadores de I/O (rede, disco, deserializacao) com transportes controlados.
-- `app/tests/unit/presentation/`: Testes de entrada de CLI validando argumentos e integracao do composition root.
+## 1. Principios e Postura de Testes (TDD)
 
-## Exigencias de Qualidade
+- **Ciclo Test-First (Red-Green-Refactor):** Nenhuma regra de dominio, caso de uso, adaptador de infraestrutura ou comando CLI e implementado antes da criacao ou atualizacao do teste automatizado correspondente em estado de falha controlada.
+- **Alinhamento Estrito com a Arquitetura Hexagonal:** Cada camada da aplicacao possui um diretorio de testes dedicado com regras proprias de isolamento, dubles e transporte, impedindo testes frageis acoplados a detalhes internos de implementacao.
+- **Determinismo e Isolamento de Ambiente:** Os testes devem produzir resultados identicos em qualquer maquina ou esteira CI, sem depender do arquivo `.env` local, de credenciais reais, de arquivos residuais em `app/runtime/` ou de rede externa ativa.
+- **Tipagem Estrita (`Mypy --strict`):** Arquivos de teste sao cidadaos de primeira classe; toda funcao de teste e fixture deve declarar anotacoes completas de tipo, incluindo retorno explicito `-> None`.
+- **Autoexplicatividade e Modularidade:** Nomes descritivos em **PT-BR** e separacao visual limpa entre Arrange, Act e Assert substituem comentarios; cada arquivo de teste deve permanecer estritamente abaixo do limite de **300 linhas**.
+- **Execucao Exclusiva em WSL Linux e Higiene Visual:** Toda execucao da suite ocorre no **WSL Linux**; **zero comentarios** no codigo-fonte e **zero emojis** em qualquer artefato do repositorio.
 
-1. Cobertura estrita: Meta minima inegociavel de 100% de cobertura branch sob o comando `make app-test`.
-2. Isolamento de ambiente: Testes nao devem depender do arquivo `.env` local ou de rede externa ativa.
-3. Tipagem estrita: Funcoes de teste devem possuir tipagem estrita de retorno (`-> None`) e respeitar as regras do Mypy strict.
+---
+
+## 2. Arquitetura da Suite de Testes por Camada
+
+| Diretorio Canonico | Camada Alvo | Escopo de Validacao | Politica de Dubles e Transporte |
+| :--- | :--- | :--- | :--- |
+| **`app/tests/unit/domain/`** | `app/src/domain/` | Regras puras de negocio, invariantes de entidades (`__post_init__`), value objects, formatacoes e calculos de checksum. | **Proibido utilizar mocks.** Testar diretamente instancias reais e puras do dominio em memoria. |
+| **`app/tests/unit/application/`** | `app/src/application/` | Orquestracao de fluxos nos Use Cases e cumprimento dos contratos definidos nos Ports (`typing.Protocol`). | Utilizar **fakes em memoria** que implementam os Ports; evitar mocks com acoplamento a chamadas internas. |
+| **`app/tests/unit/infrastructure/`** e **`app/tests/integration/`** | `app/src/infrastructure/` | Adaptadores de I/O (rede via `requests`, leitura/gravacao em disco, validacao SHA-256, deserializacao JSON e logging via `log_event`). | Transportes HTTP controlados/simulados e diretorios temporarios isolados; zero chamadas a rede externa real. |
+| **`app/tests/unit/presentation/`** | `app/src/presentation/` e `run.py` | Entrypoints de CLI, parse de argumentos, codigos de saida e integracao do Composition Root. | Validar montagem completa de dependencias e fluxo de entrada/saida sem acionar rede externa ou `.env` local. |
+
+---
+
+## 3. Hard Gates de Testes e TDD (Inviolaveis)
+
+Nenhuma alteracao em `app/tests/**/*.py` ou entrega comportamental pode ser aprovada se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Cobertura Branch 100%** | Meta minima inegociavel de **100% de cobertura branch** nas quatro camadas (`domain`, `application`, `infrastructure`, `presentation`) sob `make app-test`. |
+| **Zero Mocks no Dominio** | Testes em `app/tests/unit/domain/` validam logica pura e invariantes de entidades e servicos sem utilizar mocks. |
+| **Fakes em Memoria na Aplicacao** | Testes em `app/tests/unit/application/` devem utilizar **fakes em memoria** aderentes aos Ports, proibindo mocks acoplados a detalhes internos de implementacao. |
+| **Transportes Controlados na Infraestrutura** | Testes em `app/tests/unit/infrastructure/` e `app/tests/integration/` validam adaptadores de rede, disco e deserializacao exclusivamente com transportes controlados e filesystem temporario. |
+| **Cobertura de CLI e Composition Root** | Testes em `app/tests/unit/presentation/` devem validar argumentos de entrada da CLI e a integracao do Composition Root. |
+| **Isolamento de `.env` e Rede Externa** | Testes nunca podem depender do arquivo `.env` local nem realizar chamadas a rede externa ativa (como API real do Modrinth). |
+| **Tipagem Estrita (`-> None` e `Mypy strict`)** | Todas as funcoes de teste devem declarar anotacao explicita de retorno `-> None` e passar sem alertas no `Mypy` com `strict = true` (`make app-validate`). |
+| **Teto de 300 Linhas e Zero Comentarios** | Nenhum arquivo em `app/tests/**/*.py` pode ultrapassar **300 linhas** ou conter comentarios explicativos; manter **zero emojis**. |
+| **Integridade do `fail-under`** | Proibido rebaixar `fail-under` ou usar `# pragma: no cover` para mascarar ramos nao testados. |
+
+---
+
+## 4. Especificacao Tecnica de Escrita e Tipagem
+
+### 4.1 Tipagem Estrita e Assinaturas (`Mypy strict = true`)
+- **Retorno Explicito:** Toda funcao `test_*` deve declarar `-> None`, e todas as fixtures ou funcoes auxiliares de teste devem possuir anotacoes completas de parametros e retorno.
+- **Conformidade Estatica:** O codigo de teste passa pelos mesmos analisadores do codigo de producao (`Ruff`, `Mypy --strict`, `Pylint`, `Vulture`), proibindo supressoes paliativas como `# type: ignore` ou `# noqa`.
+
+### 4.2 Fakes em Memoria e Isolamento de Ambiente
+- **Fakes Aderentes a `Protocol`:** Em `app/tests/unit/application/`, crie classes fake leves em memoria que satisfaçam estruturalmente os `typing.Protocol` definidos em `app/src/application/`, simulando estados de sucesso, erro de dominio e bordas sem verificar ordem interna de chamadas privadas.
+- **Neutralizacao de Variaveis e Rede:** Utilize `monkeypatch` ou injecao explicita de configuracao para garantir que a presencia ou ausencia de `.env` no host WSL Linux nunca altere o resultado de nenhum teste, e simule respostas HTTP na borda de `requests` sem trafego externo.
+
+### 4.3 Estrutura Autoexplicativa (Zero Comentarios)
+- **Organizacao Visual:** Separe os blocos **Arrange**, **Act** e **Assert** exclusivamente por linhas em branco e variaveis de nome semantico em **PT-BR**, sem inserir `# Arrange`, `# Act`, `# Assert` ou qualquer comentario inline.
+
+---
+
+## 5. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer arquivo ou alteracao em `app/tests/**/*.py` que apresente:
+
+1. Cobertura branch inferior a **100%** em qualquer camada sob `make app-test`, ou tentativa de adicionar `# pragma: no cover` / reduzir `fail-under`.
+2. Uso de mocks dentro de `app/tests/unit/domain/` ou mocks acoplados a chamadas internas em `app/tests/unit/application/` em vez de fakes em memoria.
+3. Teste lendo `.env` local, gravando arquivos em `app/runtime/` real ou realizando requisicoes HTTP reais contra a internet.
+4. Funcao de teste sem assinatura `-> None` ou falha reportada pelo `Mypy` (`strict = true`).
+5. Arquivo ultrapassando **300 linhas**, comentarios explicativos no codigo de teste ou uso de emojis.
+
+---
+
+## 6. Fontes Canonicas e Protocolo de Execucao
+
+Antes de criar ou alterar suites em `app/tests/**/*.py`, consulte `AGENTS.md`, `docs/arquitetura.md`, `docs/engineering-senior-bar.md`, `.agents/rules/mcs-python-senior.mdc` e `.agents/skills/mcs-hexagonal-tdd`. Execute obrigatoriamente no **WSL Linux**:
+
+1. `make app-lint` (valida Ruff, Pylint, Vulture, limite de 300 linhas e ausencia de comentarios)
+2. `make app-validate` (executa `Mypy` com `strict = true` confirmando tipagem `-> None` e ausencia de alertas)
+3. `make app-test` (executa toda a piramide de testes exigindo **100% de cobertura branch**)
+4. `python app/scripts/operations/clean_workspace.py --stage clean` (remove `.coverage`, `.pytest_cache` e `*.pyc` antes do commit em **PT-BR**)

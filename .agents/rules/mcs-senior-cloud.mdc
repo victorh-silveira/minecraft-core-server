@@ -4,13 +4,78 @@ globs: infra/kubernetes/**,infra/terraform/**
 alwaysApply: false
 ---
 
-# Regra: Barra Senior de Cloud Azure e Kubernetes
+# Barra Senior de Cloud Azure e Kubernetes — Minecraft Core Server
 
-A infraestrutura em nuvem na Azure e provisionada via Terraform e operada via Kubernetes (AKS) com foco em resiliencia e custo-beneficio.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de manifestos Kubernetes em `infra/kubernetes/**` e codigo Terraform em `infra/terraform/**` no repositorio **Minecraft Core Server**. Toda definicao de nuvem e orquestracao produtiva deve priorizar resiliencia operacional, eficiencia de custo, autenticacao federada sem segredos estaticos e modularidade verificavel, em conformidade com `AGENTS.md`, `docs/azure.md`, `docs/operations.md`, `.agents/rules/mcs-infra.mdc` e `.agents/skills/mcs-senior-cloud-ops`.
 
-## Padroes de Nuvem
+---
 
-1. Azure AKS: O cluster de producao opera sob a camada Free tier com nodes dimensionados para a carga do Forge, utilizando StatefulSet e PersistentVolumeClaim com storage class de disco gerenciado.
-2. Identidade federada (OIDC): Toda interacao de CI/CD ou autenticacao com a Azure deve utilizar Azure Workload Identity baseada em OIDC federado com o GitHub Actions, eliminando segredos estaticos (`ARM_CLIENT_SECRET`).
-3. Modulos Terraform: Codigo em `infra/terraform/modules/` deve ser estritamente modular, desacoplado de estados de producao, e coberto por `terraform test`.
-4. Seguranca com Tfsec e TFLint: Toda alteracao em arquivos `.tf` deve passar com sucesso nos gates de seguranca e boas praticas.
+## 1. Principios e Postura de Cloud e Orquestracao
+
+- **Resiliencia com Custo-Beneficio (Azure AKS Free Tier):** O cluster de producao no Azure AKS opera sob a camada **Free tier** com pools de nos dimensionados especificamente para a carga do servidor Minecraft Forge (`26.3` / `66.0.6`), assegurando estabilidade de memoria e CPU sem superdimensionamento ocioso.
+- **Estado Persistente Confiavel:** O servidor de jogo e implantado como `StatefulSet` respaldado por `PersistentVolumeClaim` (PVC) com `storageClass` de disco gerenciado do Azure, preservando a paridade estrutural com os volumes de `app/runtime/` (`world`, `configs`, `mods`, `logs`).
+- **Identidade Federada e Zero Segredos Estaticos:** Toda interacao de CI/CD ou autenticacao de workloads com a Azure utiliza **Azure Workload Identity** baseada em OIDC federado com o GitHub Actions, eliminando por completo credenciais estaticas como `ARM_CLIENT_SECRET`.
+- **Modularidade e Testabilidade Terraform:** Todo codigo em `infra/terraform/modules/` deve ser estritamente modular, reutilizavel, desacoplado dos estados concretos de producao (`infra/terraform/live/prod/`) e coberto por testes nativos via `terraform test`.
+- **Conformidade Estatica e de Seguranca:** Toda alteracao em arquivos `.tf` e manifestos YAML deve passar nos portoes de formatacao, validacao de schema, boas praticas e seguranca (`terraform fmt -check`, `terraform validate`, **TFLint**, **Tfsec** e **Kubeconform**).
+- **Execucao via WSL Linux e Higiene Visual:** Todos os comandos de validacao e testes rodam exclusivamente no **WSL Linux**; **PT-BR** obrigatorio em documentacao operacional e commits, **zero comentarios** no codigo HCL/YAML e **zero emojis** em qualquer artefato.
+
+---
+
+## 2. Hard Gates de Cloud Azure, AKS e Terraform (Inviolaveis)
+
+Nenhuma alteracao em `infra/kubernetes/**` ou `infra/terraform/**` pode ser considerada concluida se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Topologia Azure AKS (Free Tier)** | O cluster de producao opera sob a camada **Free tier** com nos dimensionados adequadamente para a carga do Minecraft Forge (`26.3` / `66.0.6`). |
+| **StatefulSet e Disco Gerenciado** | O servidor Minecraft em producao deve utilizar `StatefulSet` e `PersistentVolumeClaim` (PVC) vinculados a `storageClass` de disco gerenciado do Azure. |
+| **Probes de Saude no AKS** | Manifestos Kubernetes em `infra/kubernetes/base/` e `overlays/prod/` devem definir probes de `startup`, `liveness` e `readiness` via porta TCP `25565` ou RCON, aprovadas no **Kubeconform** (`make app-validate`). |
+| **Identidade Federada (OIDC)** | Toda autenticacao de CI/CD ou de workloads no Azure deve usar **Azure Workload Identity** via OIDC federado com o GitHub Actions; proibido usar `ARM_CLIENT_SECRET` ou segredos estaticos. |
+| **Modularidade e Desacoplamento Terraform** | Modulos em `infra/terraform/modules/` devem ser estritamente modulares, parametrizaveis e desacoplados de estados de producao (`infra/terraform/live/prod/`). |
+| **Cobertura por `terraform test`** | Todo modulo em `infra/terraform/modules/` deve ser coberto e validado por suites nativas `terraform test`. |
+| **Formatacao e Boas Praticas (`TFLint`)** | Arquivos `.tf` devem passar sem erros em `terraform fmt -check`, `terraform validate` e **TFLint**. |
+| **Auditoria de Seguranca (`Tfsec`)** | Toda alteracao em arquivos `.tf` deve passar sem falhas bloqueantes no **Tfsec** sob `make app-security`. |
+| **Zero Comentarios e Zero Emojis** | Proibido escrever comentarios explicativos (`#`, `//`, `/* */`) nos arquivos HCL e YAML de `infra/` e proibido o uso de emojis. |
+
+---
+
+## 3. Especificacao Tecnica de Arquitetura em Nuvem
+
+### 3.1 Kubernetes e Azure AKS (`infra/kubernetes/`)
+- **Dimensionamento e Camada de Controle:** Utilizar a camada **Free tier** do Azure AKS com dimensionamento de nos calibrado para o perfil de CPU e heap JVM do Forge (`itzg/java25`), isolando workloads e politicas de rede.
+- **Persistencia e Kustomize:** Estruturar manifestos em `infra/kubernetes/base/` e `infra/kubernetes/overlays/prod/`, garantindo que o `StatefulSet` monte seus `PersistentVolumeClaims` sobre `storageClass` de disco gerenciado e mantenha simetria com `app/runtime/`.
+- **Validacao de Schema:** Validar todo manifesto alterado com **Kubeconform** por meio de `make app-validate`.
+
+### 3.2 Identidade Federada OIDC e Gestao de Segredos
+- **Federacao GitHub Actions -> Azure:** Configurar trust OIDC entre o repositorio GitHub Actions e o Entra ID / Azure Workload Identity, banindo qualquer referencia a `ARM_CLIENT_SECRET` ou chaves de longa duracao.
+- **Acesso a Segredos em Runtime:** Pods no AKS autenticam-se via **Azure Workload Identity** para consumir segredos (como senhas RCON ou tokens de integracao) a partir do Azure Key Vault sem exposicao em manifestos ou ConfigMaps.
+
+### 3.3 Modularidade e Testes Terraform (`infra/terraform/`)
+
+| Camada IaC | Diretorio Canonico | Responsabilidade e Isolamento | Validacoes Obrigatorias |
+| :--- | :--- | :--- | :--- |
+| **Modulos Reutilizaveis** | `infra/terraform/modules/` | Encapsulam recursos Azure (AKS, rede, identidade OIDC, Key Vault, discos) sem acoplamento a backends ou estados de producao. | `terraform fmt -check`, `terraform validate`, **TFLint**, **Tfsec**, `terraform test` |
+| **Ambiente Produtivo** | `infra/terraform/live/prod/` | Instancia os modulos com parametros de producao e configuracao de estado remoto isolado. | `terraform fmt -check`, `terraform validate`, **TFLint**, **Tfsec** |
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer alteracao em `infra/kubernetes/**` ou `infra/terraform/**` que apresente:
+
+1. Configuracao de `Deployment` comum sem identidade estavel ou PVC sem `storageClass` de disco gerenciado para os dados persistentes do servidor Minecraft.
+2. Uso de `ARM_CLIENT_SECRET`, Service Principals com segredo estatico, SAS tokens fixos ou credenciais gravadas em arquivos `.tf`, `.tfvars` ou manifestos YAML.
+3. Recursos Terraform declarados diretamente em `infra/terraform/live/prod/` sem encapsulamento em `infra/terraform/modules/`, ou modulos contendo blocos `backend` / referencias fixas ao estado de producao.
+4. Alteracao em `infra/terraform/modules/` sem cobertura correspondente em `terraform test`, ou falhas reportadas por `terraform fmt -check`, **TFLint**, **Tfsec** ou **Kubeconform**.
+5. Comentarios explicativos em arquivos `.tf` ou `.yaml`, supressao injustificada de alertas do **Tfsec**/**TFLint** ou uso de emojis.
+
+---
+
+## 5. Fontes Canonicas e Protocolo de Execucao
+
+Antes de criar ou modificar artefatos em `infra/kubernetes/**` ou `infra/terraform/**`, consulte `AGENTS.md`, `docs/azure.md`, `docs/operations.md`, `.agents/rules/mcs-infra.mdc` e `.agents/skills/mcs-senior-cloud-ops`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
+
+1. `terraform fmt -check`, `terraform validate`, **TFLint** e `terraform test` em `infra/terraform/` (quando houver alteracao em arquivos `.tf`).
+2. `make app-validate` (executa **Kubeconform** e validacoes de schema).
+3. `make app-security` (executa **Tfsec**, **Trivy** e auditorias de seguranca).
+4. Sincronize `docs/azure.md`, `docs/operations.md` e `AGENTS.md` conforme `mcs-surface-sync` e finalize com commit em **PT-BR** dentro do enum do `commitlint` (incluindo `[skip-cd]` no cabecalho quando aplicavel).

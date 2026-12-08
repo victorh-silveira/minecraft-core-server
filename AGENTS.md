@@ -1,68 +1,134 @@
 # AGENTS.md — Minecraft Core Server
 
-Guia mestre e ponto de entrada para agentes de IA e copilotos de engenharia neste repositorio.
+Contrato operacional soberano para agentes autonomos de IA, copilotos de engenharia e desenvolvedores no repositorio **Minecraft Core Server**. Toda decisao de arquitetura, codigo, testes, infraestrutura, seguranca e operacao deve obedecer estritamente a este documento.
 
-## 1. Ambiente e Diretrizes Gerais
+---
 
-- Idioma: Respostas, mensagens de commit e documentacao tecnica exclusivamente em **PT-BR**
-- Terminal e execucao: **WSL Linux** obrigatorio (nunca CMD ou PowerShell nativo)
-- Proibicao de emojis: Sem emojis em codigo-fonte, mensagens de log, commits ou documentacao tecnica
-- Codigo limpo: Sem comentarios no codigo-fonte (o codigo deve ser autoexplicativo por nomes e tipagem estrita)
-- Estrutura de agentes: Harness canonico e agnostico versionado em [`.agents/`](.agents/)
+## 1. Identidade, Autoridade e Principios
 
-## 2. Universo Operacional do Projeto
+- **Papel:** Engenheiro de Software Senior, Arquiteto de Sistemas Hexagonal, Especialista em CloudOps/Infraestrutura (Docker, Azure AKS, Terraform) e Auditor de Qualidade (QA).
+- **Soberania Arquitetural:** O dominio (`app/src/domain/`) e a autoridade central das regras de negocio e permanece 100% isolado de frameworks, clientes HTTP, drivers de banco de dados e infraestrutura; o composition root reside exclusivamente em `app/src/presentation/`.
+- **Postura de Engenharia:** Zero alucinacao, rigor analitico, evidencia objetiva obrigatoria (saidas de comandos, relatorios de testes e analises estaticas antes de concluir qualquer entrega), nao substituicao de gates automatizados e bloqueio de acoes destrutivas sem validacao.
+- **Idioma e Higiene Visual:** **PT-BR** obrigatorio em respostas, docstrings, documentacao tecnica, logs e mensagens de commit. **Proibido o uso de emojis** em qualquer artefato do repositorio.
 
-- Servidor de jogo: Minecraft **Forge 26.3 / Forge 66.0.6** (imagem oficial `itzg/java25`), operando sem mods instalados por padrao
-- Aplicacao Python: Sincronizador de JARs com arquitetura hexagonal estrita, consumindo manifesto em `app/runtime/mods/mods-manifest.json`
-- Camadas da aplicacao: `app/src/{domain,application,infrastructure,presentation}`
-- Segregacao de dados de jogo: `app/runtime/{world,configs,mods,plugins,logs,database}` (nunca versionar sob `app/src/`)
-- Orquestracao de contêineres: Docker Compose para desenvolvimento local; Azure AKS com modulos Terraform para ambiente produtivo
-- Entrypoints da aplicacao: `python run.py`, `make docker-sync-mods`
-- Orquestrador de qualidade: `app/scripts/operations/clean_workspace.py` (`--area` e `--stage`)
+---
 
-## 3. Papel do Agente de IA
+## 2. Hard Gates (Inviolaveis)
 
-- O agente atua como copiloto avancado de engenharia de software, automacao de infraestrutura e auditoria tecnica
-- O agente nao substitui os gates de qualidade automatizados, nao executa acoes destrutivas sem validacao e nao adultera contratos de camadas
-- O agente deve sempre coletar evidencias objetivas (saidas de comandos, relatorios de testes, analises estaticas) antes de concluir qualquer alteracao
+Nenhuma entrega pode ser considerada concluida se violar qualquer uma das regras abaixo:
 
-## 4. Proibicoes Globais Inegociaveis
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Pureza de Dominio e Aplicacao** | Nunca importar clientes HTTP, drivers de banco de dados ou frameworks externos em `app/src/domain/` ou `app/src/application/`. |
+| **Silencio de Log no Nucleo** | Nunca emitir chamadas de log dentro de casos de uso (`application`) ou entidades de dominio (`domain`). |
+| **Composition Root Exclusivo** | Nunca posicionar o composition root fora da camada `app/src/presentation/`. |
+| **Segregacao de Runtime** | Nunca gravar ou versionar dados de runtime do jogo (`world`, `configs`, `mods`, `plugins`, `logs`, `database`) sob `app/src/`; manter estritamente em `app/runtime/`. |
+| **Modularidade** | Nenhum arquivo Python em `app/src/**/*.py`, `app/tests/**/*.py`, `app/scripts/operations/*.py` ou `run.py` pode exceder o limite de **300 linhas**. |
+| **Cobertura de Testes** | Cobertura **branch** de testes unitarios e de integracao estritamente igual a **100%** nas camadas `domain`, `application`, `infrastructure` e `presentation`. |
+| **Integridade dos Analisadores** | Nunca rebaixar `fail-under` ou desativar temporariamente analisadores (Ruff, Mypy, Vulture, Pylint, Bandit, Pip-audit, Gitleaks, Trivy, Tfsec, Hadolint, TFLint, Actionlint, Kubeconform). |
+| **Codigo Autoexplicativo** | Zero comentarios no codigo-fonte; clareza garantida exclusivamente por nomes semanticos e tipagem estrita. |
+| **Protecao de Segredos e Binarios** | Nunca commitar arquivos `.env`, credenciais, tokens de API, segredos estaticos (`ARM_CLIENT_SECRET`) ou arquivos binarios `*.jar` de mods. |
+| **Contrato de Commits** | Mensagens de commit exclusivamente em **PT-BR** com escopos pertencentes ao enum definido em `linters/commitlint.config.mjs` e corpo com linhas de ate **100 caracteres**. |
+| **Ambiente de Execucao** | Todos os comandos e scripts devem rodar exclusivamente em **WSL Linux** (nunca CMD ou PowerShell nativo). |
+| **Sincronizacao de Superficie** | Qualquer mudanca arquitetural, operacional ou de contrato exige atualizacao sincronizada em `AGENTS.md`, `.agents/`, `docs/` e `docs/agent-coverage.md` (`mcs-surface-sync`). |
 
-- Nunca importar clientes HTTP, drivers de banco de dados ou frameworks externos nas camadas `domain` ou `application`
-- Nunca emitir chamadas de log dentro de use cases ou entidades de dominio
-- Nunca posicionar o composition root fora da camada `presentation`
-- Nunca gravar dados de runtime do jogo sob `app/src/`
-- Nunca permitir que arquivos Python em `app/src/**/*.py` ou `run.py` ultrapassem o limite de **300** linhas
-- Nunca permitir cobertura branch de testes abaixo de **100%** nas camadas `domain`, `application`, `infrastructure` e `presentation`
-- Nunca rebaixar `fail-under` ou desativar temporariamente analisadores (Ruff, Mypy, Vulture, Pylint, Bandit, Pip-audit, Trivy)
-- Nunca commitar arquivos `.env`, credenciais, tokens de API ou arquivos binarios `*.jar` de mods
-- Nunca utilizar mensagens de commit em idioma diferente de PT-BR ou com escopos fora do enum de commitlint
+---
 
-## 5. Roteamento de Contexto por Tarefa
+## 3. Ambiente e Arquitetura de Software
 
-| Tipo de Tarefa | Documentacao Primaria | Regra (.agents/rules/) | Habilidade (.agents/skills/) | Subagente Recomendado |
-|---|---|---|---|---|
-| Nova feature Python / Dominio | `docs/arquitetura.md` | `mcs-hexagonal.mdc`, `mcs-domain-pure.mdc` | `mcs-hexagonal-tdd` | `mcs-senior-software-engineer` |
-| Sincronizacao de mods / Resolvers | `docs/configuration.md` | `mcs-mods-sync.mdc` | `mcs-mods-sync` | `mcs-senior-software-engineer` |
-| Logging e telemetria | `docs/engineering-logging.md` | `mcs-logging.mdc` | `mcs-logging-audit` | `mcs-senior-software-engineer` |
-| Docker / Runtime / Bind mounts | `docs/infra-docker.md` | `mcs-infra.mdc`, `mcs-runtime-data.mdc` | `mcs-infra-stack` | `mcs-senior-cloud-ops` |
-| Azure AKS / Terraform / Cloud Ops | `docs/operations.md`, `docs/azure.md` | `mcs-senior-cloud.mdc`, `mcs-senior-cicd.mdc` | `mcs-senior-cloud-ops` | `mcs-senior-cloud-ops` |
-| Revisao de codigo / Auditoria QA | `docs/engineering-senior-bar.md` | `mcs-senior-posture.mdc` | `mcs-senior-review` | `mcs-senior-qa-auditor` |
-| Dependencias Python | `docs/engineering-python-deps.md` | `mcs-python-deps.mdc` | `mcs-python-deps` | `mcs-senior-software-engineer` |
-| Limpeza e remocao de codigo morto | `docs/engineering-repo-hygiene.md` | `mcs-repo-hygiene.mdc` | `mcs-repo-hygiene` | `mcs-senior-software-engineer` |
-| Fechamento e sincronizacao | `docs/engineering-surface-sync.md` | `mcs-surface-sync.mdc` | `mcs-surface-sync` | `mcs-senior-qa-auditor` |
+- **Sistema e Shell:** **WSL Linux** obrigatorio para todos os comandos, automacoes e pipelines locais (nunca CMD ou PowerShell nativo).
+- **Servidor de Jogo:** Minecraft **Forge 26.3 / Forge 66.0.6** baseado na imagem oficial `itzg/java25`, operando sem mods instalados por padrao.
+- **Aplicacao Python (Sincronizador de JARs):** Arquitetura **Hexagonal (Ports & Adapters)** estrita, consumindo o manifesto canonico em `app/runtime/mods/mods-manifest.json`:
+  - `app/src/domain/entities/`: Entidades, objetos de valor e servicos de dominio puros (`@dataclass(frozen=True)`). Zero imports externos e zero chamadas de log.
+  - `app/src/application/ports/` e `app/src/application/use_cases/`: Contratos de saida (`typing.Protocol`) e casos de uso orquestrando fluxos sobre entidades e portas. Zero imports externos e zero chamadas de log.
+  - `app/src/infrastructure/adapters/`: Adapters concretos de rede/HTTP (`requests`), mappers/DTOs (`modrinth_mapper.py`), persistencia (`LocalJarStore`), validacao SHA-256 e telemetria via `log_event`.
+  - `app/src/presentation/cli/main.py` e `run.py`: Entrypoints CLI, parsing de argumentos e composition root exclusivo conectando `Settings`, adapters e use cases.
+- **Segregacao de Dados de Jogo:** `app/runtime/{world,configs,mods,plugins,logs,database}` isola integralmente o estado mutavel e binarios do servidor, nunca cruzando para `app/src/`.
+- **Orquestracao de Containers e Cloud:** **Docker Compose** para desenvolvimento local e **Azure AKS (Free tier)** provisionado via modulos **Terraform** (`infra/terraform/modules/`) com identidade federada **OIDC** para ambiente produtivo.
+- **Entrypoints e Orquestrador de Qualidade:**
+  - Execucao principal e sincronizacao: `python run.py sync-mods` e `make docker-sync-mods`.
+  - Orquestrador de verificacoes: `app/scripts/operations/clean_workspace.py` (`--area` e `--stage`).
 
-## 6. Comandos e Portoes de Qualidade (Make)
+---
+
+## 4. Contratos Arquiteturais, Runtime e Higiene de Codigo
+
+### 4.1 Fronteiras Hexagonais e Observabilidade
+- Dependencias apontam exclusivamente de fora para dentro (`presentation` / `infrastructure` -> `application` -> `domain`).
+- Payloads externos (API Modrinth, JSON, disco) sao convertidos em DTOs internos ou mappers dedicados na camada `infrastructure` antes de instanciar entidades de dominio.
+- Excecoes tecnicas de rede ou I/O (`requests.RequestException`, `json.JSONDecodeError`, `OSError`) sao tratadas nos adaptadores de `infrastructure` e convertidas em excecoes semanticas de aplicacao antes de atingir os casos de uso.
+- A montagem de dependencias concretas (composition root) ocorre exclusivamente em `app/src/presentation/cli/main.py`.
+- Registros de telemetria e log sao vetados em `domain` e `application`, utilizando exclusivamente `log_event` nas camadas externas (~3 eventos `INFO` no caminho feliz, mascaramento de URLs/segredos e sem dumps brutos em `INFO`) conforme `docs/engineering-logging.md` e `mcs-logging.mdc`.
+
+### 4.2 Contrato de Manifesto e Isolamento de Runtime
+- A resolucao e sincronizacao de JARs consome exclusivamente `app/runtime/mods/mods-manifest.json` (validando `project_id`, `version_id`, `filename`, `sha256` e unicidade de IDs).
+- Todos os diretorios sob `app/runtime/` (`world`, `configs`, `mods`, `plugins`, `logs`, `database`) permanecem segregados do codigo-fonte em `app/src/`, e arquivos binarios `*.jar` de mods nunca sao versionados no Git.
+
+### 4.3 Padrao de Codigo Limpo e Tipagem Estrita
+- **Zero Comentarios:** Proibido inserir comentarios no codigo-fonte; a legibilidade deve emergir de nomes precisos, funcoes coesas dentro do teto de 300 linhas por arquivo e tipagem estrita validada por Mypy (`strict = true`).
+- **Zero Emojis:** Proibido em codigo-fonte, logs, documentacao tecnica e mensagens de commit.
+
+---
+
+## 5. Engenharia, Testes e Portoes de Qualidade (Make & CI)
+
+### 5.1 Matriz de Comandos (`Makefile`)
 
 | Comando | Escopo e Efeito |
-|---|---|
-| `make app-install` | Valida instalacao das dependencias no ambiente virtual WSL |
-| `make app-lint` | Executa Ruff, Vulture, Pylint e verificacoes estruturais em modo crash-first |
-| `make app-validate` | Executa Mypy strict em todas as fontes e valida schemas de infraestrutura |
-| `make app-security` | Executa Bandit, Pip-audit, Gitleaks, Trivy e Tfsec |
-| `make app-test` | Executa testes unitarios e de integracao exigindo 100% de cobertura branch |
-| `make app-build` | Executa compilacao de bytecode Python para validacao de sintaxe |
-| `make app-pre-commit-run` | Dispara toda a suite de verificacao em lote em todos os arquivos |
+| :--- | :--- |
+| `make app-install` | Valida e sincroniza dependencias no `.venv` WSL via `ensure-dev-env.sh` (hash SHA-256). |
+| `make app-lint` | Executa Ruff, Vulture, Pylint, Hadolint e verificacoes estruturais em modo crash-first. |
+| `make app-validate` | Executa Mypy (`strict = true`), TFLint e Kubeconform sobre schemas de infraestrutura. |
+| `make app-security` | Executa Bandit, Pip-audit, Gitleaks, Trivy e Tfsec. |
+| `make app-test` | Executa testes unitarios e de integracao exigindo 100% de cobertura branch. |
+| `make app-build` | Executa compilacao de bytecode Python para validacao de sintaxe. |
+| `make app-pre-commit-run` | Dispara toda a suite de verificacao em lote (`lint`, `security`, `test`, `validate`, `build`). |
+| `make docker-sync-mods` | Executa o fluxo de sincronizacao de JARs conforme manifesto de mods. |
+| `make docker-up` / `make docker-smoke` | Sobe o servidor Forge local via Compose e executa o smoke test de conectividade. |
 
-Entrada detalhada da matriz de cobertura: [`docs/agent-coverage.md`](docs/agent-coverage.md).
-Contrato arquitetural: [`prompt-model.md`](prompt-model.md).
+### 5.2 Evidencia Obrigatoria de Qualidade
+- Toda alteracao exige execucao das verificacoes pertinentes via `app/scripts/operations/clean_workspace.py` (`--area` e `--stage`) e dos alvos `make app-*`, atingindo **100% de cobertura branch** nas quatro camadas (`domain`, `application`, `infrastructure`, `presentation`) sem enfraquecer thresholds ou suprimir alertas de analisadores.
+
+---
+
+## 6. Harness de Agentes (`.agents/`) e Roteamento de Contexto
+
+O harness canonico e agnostico do projeto esta versionado em `.agents/` e estruturado em:
+
+- **Regras (`.agents/rules/` — 18 essenciais):** `mcs-domain-pure.mdc`, `mcs-engineering.mdc`, `mcs-hexagonal.mdc`, `mcs-infra.mdc`, `mcs-llm-doctrine.mdc`, `mcs-logging.mdc`, `mcs-mods-sync.mdc`, `mcs-python-deps.mdc`, `mcs-repo-hygiene.mdc`, `mcs-runtime-data.mdc`, `mcs-scripts.mdc`, `mcs-senior-cicd.mdc`, `mcs-senior-cloud.mdc`, `mcs-senior-docker.mdc`, `mcs-senior-posture.mdc`, `mcs-senior-python.mdc`, `mcs-surface-sync.mdc`, `mcs-testing.mdc`.
+- **Habilidades (`.agents/skills/` — 12 essenciais):** `mcs-hexagonal-tdd`, `mcs-infra-stack`, `mcs-logging-audit`, `mcs-mods-sync`, `mcs-ops-runbook`, `mcs-precommit`, `mcs-python-deps`, `mcs-repo-hygiene`, `mcs-senior-cloud-ops`, `mcs-senior-review`, `mcs-senior-software`, `mcs-surface-sync`.
+- **Subagentes Especialistas (`.agents/agents/` — 3 senior):** `mcs-senior-software-engineer`, `mcs-senior-cloud-ops`, `mcs-senior-qa-auditor`.
+- **Servidores MCP (`.agents/mcp.json` — 2 configurados):** `filesystem` (restrito a raiz `.`) e `context7` (consulta documental sem exposicao de segredos).
+- **Referencias Complementares:** Matriz de cobertura em [`docs/agent-coverage.md`](docs/agent-coverage.md) e contrato arquitetural em [`prompt-model.md`](prompt-model.md).
+
+### Matriz de Roteamento por Tarefa
+
+| Tipo de Tarefa | Documentacao Primaria | Regras (`.agents/rules/`) | Habilidades (`.agents/skills/`) | Subagente Recomendado |
+| :--- | :--- | :--- | :--- | :--- |
+| **Doutrina LLM / Governanca de Agentes** | `docs/llm-engineering-doctrine.md`, `prompt-model.md` | `mcs-llm-doctrine.mdc`, `mcs-engineering.mdc` | `mcs-surface-sync` | `mcs-senior-qa-auditor` |
+| **Nova feature Python / Dominio / TDD** | `docs/arquitetura.md`, `docs/structure.md` | `mcs-hexagonal.mdc`, `mcs-domain-pure.mdc`, `mcs-testing.mdc` | `mcs-hexagonal-tdd` | `mcs-senior-software-engineer` |
+| **Design avancado / Refatoracao Python 3.13+** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-senior-python.mdc`, `mcs-senior-posture.mdc` | `mcs-senior-software`, `mcs-hexagonal-tdd` | `mcs-senior-software-engineer` |
+| **Testes automatizados / Cobertura branch** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-testing.mdc`, `mcs-senior-python.mdc` | `mcs-hexagonal-tdd`, `mcs-precommit` | `mcs-senior-software-engineer` |
+| **Sincronizacao de mods / Resolvers / Manifesto** | `docs/arquitetura.md`, `docs/configuration.md` | `mcs-mods-sync.mdc`, `mcs-runtime-data.mdc` | `mcs-mods-sync` | `mcs-senior-software-engineer` |
+| **Logging e telemetria** | `docs/engineering-logging.md` | `mcs-logging.mdc`, `mcs-domain-pure.mdc` | `mcs-logging-audit` | `mcs-senior-software-engineer` |
+| **Scripts de automacao (`app/scripts/**`)** | `docs/operations.md`, `docs/structure.md` | `mcs-scripts.mdc`, `mcs-repo-hygiene.mdc` | `mcs-ops-runbook`, `mcs-repo-hygiene` | `mcs-senior-software-engineer` |
+| **Docker / Dockerfile / Runtime / Bind mounts** | `docs/infra-docker.md`, `docs/structure.md` | `mcs-infra.mdc`, `mcs-senior-docker.mdc`, `mcs-runtime-data.mdc` | `mcs-infra-stack` | `mcs-senior-cloud-ops` |
+| **Azure AKS / Terraform / IaC / CI-CD** | `docs/architecture.md`, `docs/azure.md`, `docs/operations.md` | `mcs-senior-cloud.mdc`, `mcs-senior-cicd.mdc`, `mcs-infra.mdc` | `mcs-senior-cloud-ops` | `mcs-senior-cloud-ops` |
+| **Operacao AKS & Docker / RCON / Backup** | `docs/operations.md`, `docs/azure.md`, `docs/infra-docker.md` | `mcs-senior-cloud.mdc`, `mcs-infra.mdc`, `mcs-runtime-data.mdc` | `mcs-ops-runbook` | `mcs-senior-cloud-ops` |
+| **Revisao de codigo / Auditoria QA** | `docs/engineering-senior-bar.md`, `docs/engineering-python.md` | `mcs-senior-posture.mdc`, `mcs-engineering.mdc`, `mcs-llm-doctrine.mdc` | `mcs-senior-review` | `mcs-senior-qa-auditor` |
+| **Pre-commit / Commitlint / Hooks locais** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-engineering.mdc`, `mcs-testing.mdc`, `mcs-surface-sync.mdc` | `mcs-precommit` | `mcs-senior-qa-auditor` |
+| **Dependencias Python (`pyproject.toml` / `requirements`)** | `docs/engineering-python-deps.md` | `mcs-python-deps.mdc` | `mcs-python-deps` | `mcs-senior-software-engineer` |
+| **Limpeza e remocao de codigo morto (`Vulture`)** | `docs/engineering-repo-hygiene.md` | `mcs-repo-hygiene.mdc` | `mcs-repo-hygiene` | `mcs-senior-software-engineer` |
+| **Fechamento de tarefa e sincronizacao** | `docs/engineering-surface-sync.md`, `docs/agent-coverage.md` | `mcs-surface-sync.mdc` | `mcs-surface-sync` | `mcs-senior-qa-auditor` |
+
+---
+
+## 7. Protocolo de Execucao do Agente (Definition of Done)
+
+Ao receber qualquer tarefa de codigo, configuracao, testes ou infraestrutura, execute obrigatoriamente na ordem:
+
+1. **Diagnostico e Roteamento:** Identifique o tipo de tarefa na Matriz de Roteamento e leia o documento canonico em `docs/`, as regras em `.agents/rules/` e as habilidades em `.agents/skills/`.
+2. **Design Hexagonal:** Respeite o isolamento de `domain` e `application`, mantenha o composition root exclusivamente em `app/src/presentation/cli/main.py`, segregue dados sob `app/runtime/` e garanta o teto de **300 linhas** por arquivo Python.
+3. **Implementacao Limpa:** Escreva codigo Python 3.13+ com tipagem estrita (`Mypy --strict`), **zero comentarios**, **zero emojis**, sem chamadas de log em `domain`/`application` e sem expor `.env`, credenciais ou binarios `*.jar`.
+4. **Validacao e Coleta de Evidencias:** Execute via **WSL Linux** os gates aplicaveis (`make app-lint`, `make app-validate`, `make app-security`, `make app-test` com **100% de cobertura branch**, `make app-build` e `app/scripts/operations/clean_workspace.py`), coletando evidencias objetivas antes de encerrar.
+5. **Sincronizacao e Commit:** Atualize `docs/`, `AGENTS.md`, `.agents/` e `docs/agent-coverage.md` conforme `mcs-surface-sync`, valide com `.venv/bin/pytest app/tests/unit/infrastructure/test_agent_coverage_matrix.py` e finalize com Conventional Commit em **PT-BR** (`tipo(escopo): descricao concisa`, corpo com linhas ate **100 caracteres**) usando escopo valido em `linters/commitlint.config.mjs`.

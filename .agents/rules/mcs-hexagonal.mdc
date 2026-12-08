@@ -4,21 +4,84 @@ globs: app/src/**/*.py
 alwaysApply: false
 ---
 
-# Regra: Arquitetura Hexagonal
+# Arquitetura Hexagonal — Minecraft Core Server
 
-A arquitetura do software segue o padrao Ports and Adapters (Hexagonal), garantindo desacoplamento entre regras de negocio e detalhes de entrega.
+Contrato arquitetural obrigatorio para qualquer criacao, alteracao ou refatoracao em `app/src/**/*.py` no repositorio **Minecraft Core Server**. A arquitetura do software obedece estritamente ao padrao **Ports and Adapters (Hexagonal)**, assegurando desacoplamento total entre as regras de negocio e os detalhes de entrega, rede, persistencia, configuracao e observabilidade, em conformidade com `AGENTS.md`, `docs/arquitetura.md` e `.agents/rules/mcs-domain-pure.mdc`.
 
-## Estrutura das Camadas
+---
 
-- `domain`: Nucleo puro sem dependencias externas.
-- `application`: Orquestracao de regras de negocio atraves de Use Cases; define contratos de entrada e saida via Ports.
-- `infrastructure`: Implementacao dos adaptadores de rede, persistencia de disco, logging e carregamento de configuracoes.
-- `presentation`: Ponto de entrada (CLI, main) e Composition Root onde adapters sao instanciados e injetados nos use cases.
+## 1. Principios e Invariantes de Dependencia
 
-## Invariantes de Dependencia
+- **Direcao Unica de Dependencia:** Todas as dependencias apontam estritamente de fora para dentro (`presentation` / `infrastructure` -> `application` -> `domain`). Nenhuma camada interna conhece ou importa detalhes de camadas externas.
+- **Inversao de Dependencia via Ports:** A camada `application` define os contratos de entrada e saida por meio de Ports (`typing.Protocol` ou classes abstratas puras), enquanto a camada `infrastructure` implementa os adaptadores concretos.
+- **Composition Root Centralizado:** A instanciacao de adaptadores concretos e a injecao de dependencias nos casos de uso ocorrem exclusivamente em `app/src/presentation/` (especificamente em `cli/main.py` ou setup de injecao).
+- **Bloqueio Estatico Automatizado:** O orquestrador estatico (`gates_python.py`) valida o grafo de imports e falha imediatamente diante de qualquer violacao de fronteira entre camadas.
+- **Idioma e Higiene de Codigo:** **PT-BR** obrigatorio em docstrings, documentacao tecnica e commits; **zero comentarios** no codigo-fonte, tipagem estrita (`Mypy --strict`) e **zero emojis**.
 
-1. `domain` e `application` nunca importam `infrastructure` ou `presentation`.
-2. Ports sao definidos na camada `application` utilizando `typing.Protocol` ou classes abstratas puras.
-3. Adapters concretos pertencem a `infrastructure` e implementam os contratos dos Ports.
-4. O Composition Root reside exclusivamente em `app/src/presentation/` (especificamente em `cli/main.py` ou setup de injecao).
-5. O orquestrador estatico (`gates_python.py`) falha imediatamente se qualquer fronteira de importacao for violada.
+---
+
+## 2. Estrutura das Camadas e Mapa de Dependencias
+
+| Camada | Diretorio Base | Responsabilidade Estrita | Dependencias Permitidas | Imports Proibidos |
+| :--- | :--- | :--- | :--- | :--- |
+| **Domain** | `app/src/domain/` | Nucleo puro com entidades, value objects, regras de negocio e invariantes sem dependencias externas. | Apenas biblioteca padrao Python (`stdlib`). | `application`, `infrastructure`, `presentation`, bibliotecas externas (`requests`, drivers de banco, frameworks) e chamadas de log. |
+| **Application** | `app/src/application/` | Orquestracao de regras de negocio via Use Cases; definicao de contratos de entrada e saida via Ports (`typing.Protocol` ou classes abstratas puras). | `domain` e tipagem/abstracoes da `stdlib`. | `infrastructure`, `presentation`, clientes HTTP, drivers de persistencia e chamadas de log. |
+| **Infrastructure** | `app/src/infrastructure/` | Implementacao concreta dos adaptadores de rede, persistencia em disco, logging e carregamento de configuracoes. | `application` (implementa Ports), `domain` e bibliotecas homologadas (`requests`). | Entrypoints CLI e setup de injecao de `presentation`. |
+| **Presentation** | `app/src/presentation/` | Ponto de entrada (`cli/main.py`, CLI) e Composition Root onde adaptadores concretos sao instanciados e injetados nos use cases. | `application`, `domain` e composicao de adapters de `infrastructure`. | Regras de negocio, calculos de dominio ou I/O direto acoplado a transportes externos. |
+
+---
+
+## 3. Hard Gates Arquiteturais (Inviolaveis)
+
+Nenhuma alteracao em `app/src/**/*.py` pode ser considerada concluida se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Isolamento do Nucleo** | `domain` e `application` nunca importam `infrastructure` ou `presentation`. |
+| **Definicao Canonica de Ports** | Ports sao definidos na camada `application` utilizando exclusivamente `typing.Protocol` ou classes abstratas puras. |
+| **Confinamento de Adapters** | Adapters concretos de rede, persistencia em disco, logging e configuracoes pertencem exclusivamente a `infrastructure` e implementam os contratos dos Ports. |
+| **Composition Root Exclusivo** | O Composition Root reside exclusivamente em `app/src/presentation/` (especificamente em `cli/main.py` ou setup de injecao). |
+| **Fiscalizacao por `gates_python.py`** | Toda alteracao deve passar pelo orquestrador estatico `gates_python.py` sem violacoes de fronteira de importacao. |
+| **Silencio de Log no Nucleo** | Proibido emitir logs dentro de `domain` ou `application`; observabilidade fica confinada as camadas externas. |
+| **Teto de Modularidade (300 Linhas)** | Nenhum arquivo Python em `app/src/**/*.py` ou `run.py` pode exceder **300 linhas**. |
+| **Cobertura Branch 100%** | Cobertura **branch** estritamente igual a **100%** nas quatro camadas (`domain`, `application`, `infrastructure`, `presentation`) sob `make app-test`. |
+| **Codigo Autoexplicativo** | Zero comentarios no codigo-fonte, tipagem estrita (`Mypy --strict`) e zero emojis. |
+
+---
+
+## 4. Contratos de Ports, Adapters e Composition Root
+
+### 4.1 Ports na Camada `application`
+- Contratos de integracao externa e persistencia sao declarados em `app/src/application/` via `typing.Protocol` ou classes abstratas puras (`abc.ABC`).
+- Assinaturas de Ports devem utilizar exclusivamente tipos da `stdlib`, entidades ou value objects definidos em `domain`, nunca expondo DTOs de bibliotecas externas ou detalhes de transporte.
+
+### 4.2 Adapters na Camada `infrastructure`
+- Adaptadores concretos implementam integralmente os contratos dos Ports definidos em `application`, encapsulando rede, leitura/gravacao em `app/runtime/`, logging estruturado e carregamento de configuracoes.
+- Excecoes tecnicas de rede, sistema de arquivos ou serializacao devem ser tratadas e traduzidas na borda de `infrastructure` antes de alcancar `application`.
+
+### 4.3 Composition Root em `app/src/presentation/`
+- A montagem do grafo de objetos (instanciacao de configuracoes, loggers, adaptadores de `infrastructure` e injecao nos casos de uso de `application`) ocorre em um unico ponto controlado em `app/src/presentation/` (`cli/main.py` ou modulo dedicado de setup de injecao).
+- Nenhum caso de uso ou servico de aplicacao pode instanciar diretamente seus proprios adaptadores concretos.
+
+---
+
+## 5. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer codigo que apresente:
+
+1. Importacao de `infrastructure` ou `presentation` dentro de `app/src/domain/` ou `app/src/application/`.
+2. Port definido fora de `application` ou acoplado a tipos concretos de bibliotecas externas em vez de `typing.Protocol` / classes abstratas puras.
+3. Instanciacao de adaptadores concretos dentro de `use_cases` ou fora de `app/src/presentation/` (`cli/main.py` ou setup de injecao).
+4. Logica de negocio, validacao de invariantes ou calculo de checksum implementados dentro de `infrastructure` ou `presentation`.
+5. Chamadas de logging ou carregamento direto de configuracoes de ambiente dentro de `domain` ou `application`.
+6. Qualquer falha reportada por `gates_python.py`, excesso de **300 linhas** por arquivo ou queda da cobertura branch abaixo de **100%**.
+
+---
+
+## 6. Fontes Canonicas e Verificacao
+
+Antes de modificar arquivos em `app/src/**/*.py`, consulte `AGENTS.md`, `docs/arquitetura.md`, `.agents/rules/mcs-domain-pure.mdc` e `.agents/skills/mcs-hexagonal-tdd`. Execute obrigatoriamente no **WSL Linux**:
+
+- `make app-lint` (executa `gates_python.py`, Ruff, Vulture e Pylint verificando fronteiras de importacao e limite de 300 linhas)
+- `make app-validate` (executa Mypy `--strict` em todas as fontes Python)
+- `make app-test` (garante **100% de cobertura branch** nas quatro camadas)

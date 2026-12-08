@@ -4,13 +4,66 @@ globs: app/runtime/**
 alwaysApply: false
 ---
 
-# Regra: Segregacao de Dados de Runtime
+# Segregacao de Dados de Runtime — Minecraft Core Server
 
-O diretorio `app/runtime/` contem todos os dados persistentes, configuracoes e logs gerados pelo servidor Minecraft Forge em tempo de execucao.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de diretorios, configuracoes e artefatos em `app/runtime/**` no repositorio **Minecraft Core Server**. O diretorio `app/runtime/` concentra todos os dados persistentes, configuracoes, mods e logs gerados ou consumidos pelo servidor Minecraft Forge (`26.3` / `66.0.6`) em tempo de execucao, permanecendo estritamente desacoplado do codigo-fonte e do contexto de build das imagens, em conformidade com `AGENTS.md`, `docs/infra-docker.md`, `.agents/rules/mcs-infra.mdc` e `.agents/rules/mcs-repo-hygiene.mdc`.
 
-## Fronteiras de Persistencia
+---
 
-1. Desacoplamento do codigo: E expressamente proibido misturar arquivos de dados de jogo com o codigo-fonte sob `app/src/`.
-2. Pastas volateis: As pastas `world/`, `logs/`, `database/` e `plugins/` contem apenas arquivos `.gitkeep` versionados; todo o seu conteudo dinâmico e bloqueado pelo `.gitignore`.
-3. Configuracoes versionadas: Apenas `app/runtime/configs/server.properties`, `app/runtime/configs/server-icon.png` e `app/runtime/mods/mods-manifest.json` sao rastreados no git.
-4. Higiene de build context: O `.dockerignore` impede que o diretorio `runtime/` seja enviado indevidamente para o contexto de build da imagem da aplicacao.
+## 1. Principios e Postura de Segregacao
+
+- **Separacao Absoluta entre Codigo e Estado:** Codigo-fonte e contratos da aplicacao residem exclusivamente em `app/src/`, enquanto dados mutaveis de mundo, logs, bancos locais e binarios de runtime residem exclusivamente em `app/runtime/`.
+- **Minimo Rastreamento no Controle de Versao:** Apenas configuracoes declarativas canonicas e marcadores estruturais `.gitkeep` sao versionados no Git; todo estado dinamico gerado pelo servidor e bloqueado pelo `.gitignore`.
+- **Higiene do Contexto de Build Docker:** O `.dockerignore` impede que o diretorio `runtime/` seja enviado para o contexto de build da imagem da aplicacao, evitando vazamento de dados locais, aumento indevido de camadas e quebra de determinismo.
+- **Paridade entre Bind Mounts e PVCs:** A estrutura de `app/runtime/` espelha diretamente os volumes montados no `infra/docker/docker-compose.yml` e os Persistent Volume Claims (PVC) do cluster Azure AKS.
+- **Execucao via WSL Linux e Higiene Visual:** Operacoes de verificacao e limpeza ocorrem exclusivamente no **WSL Linux**; **PT-BR** obrigatorio em documentacao e commits, com **zero emojis** em qualquer artefato do repositorio.
+
+---
+
+## 2. Hard Gates de Dados de Runtime (Inviolaveis)
+
+Nenhuma alteracao em `app/runtime/**`, `.gitignore` ou `.dockerignore` pode ser aprovada se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Desacoplamento de `app/src/`** | Expressamente proibido gravar, mover ou misturar arquivos de dados de jogo, mundos, logs ou configuracoes de runtime sob `app/src/`. |
+| **Pastas Volateis Apenas com `.gitkeep`** | Os diretorios `app/runtime/world/`, `app/runtime/logs/`, `app/runtime/database/` e `app/runtime/plugins/` devem conter apenas arquivos `.gitkeep` versionados no Git; todo conteudo dinamico e bloqueado pelo `.gitignore`. |
+| **Whitelist Estrita de Arquivos Versionados** | Apenas `app/runtime/configs/server.properties`, `app/runtime/configs/server-icon.png` e `app/runtime/mods/mods-manifest.json` (alem dos `.gitkeep`) sao rastreados no controle de versao. |
+| **Bloqueio de Binarios `*.jar` em `mods/`** | Em `app/runtime/mods/`, apenas `mods-manifest.json` e rastreado; arquivos binarios `*.jar` sincronizados permanecem bloqueados pelo `.gitignore`. |
+| **Exclusao no `.dockerignore`** | O arquivo `.dockerignore` deve bloquear o diretorio `runtime/` para impedir sua copia para o contexto de build da imagem da aplicacao. |
+| **Preservacao Durante Limpeza (`clean`)** | Rotinas de limpeza (`python clean_workspace.py --stage clean`) devem preservar intactos todos os arquivos `.gitkeep` versionados em `app/runtime/`. |
+
+---
+
+## 3. Mapa de Classificacao e Rastreamento (`app/runtime/`)
+
+| Caminho / Superficie | Classificacao | Rastreado no Git | Politica de `.gitignore` e `.dockerignore` |
+| :--- | :--- | :--- | :--- |
+| `app/runtime/world/` | Pasta volatil de estado do mundo | Apenas `.gitkeep` | Conteudo dinamico bloqueado pelo `.gitignore`; `runtime/` excluido no `.dockerignore`. |
+| `app/runtime/logs/` | Pasta volatil de logs do servidor Forge | Apenas `.gitkeep` | Arquivos de log bloqueados pelo `.gitignore`; `runtime/` excluido no `.dockerignore`. |
+| `app/runtime/database/` | Pasta volatil de persistencia local | Apenas `.gitkeep` | Arquivos de banco bloqueados pelo `.gitignore`; `runtime/` excluido no `.dockerignore`. |
+| `app/runtime/plugins/` | Pasta volatil de extensoes/plugins | Apenas `.gitkeep` | Conteudo dinamico bloqueado pelo `.gitignore`; `runtime/` excluido no `.dockerignore`. |
+| `app/runtime/configs/` | Configuracoes do servidor Minecraft | `server.properties`, `server-icon.png` (e `.gitkeep`, se aplicavel) | Demais arquivos gerados em runtime bloqueados pelo `.gitignore`; `runtime/` excluido no `.dockerignore`. |
+| `app/runtime/mods/` | Manifesto e binarios de mods Forge | `mods-manifest.json` | Todos os binarios `*.jar` bloqueados pelo `.gitignore`; `runtime/` excluido no `.dockerignore`. |
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer alteracao ou commit que apresente:
+
+1. Gravacao ou versionamento de dados de mundo, logs, bancos ou configuracoes de runtime dentro de `app/src/`.
+2. Inclusao no staging Git de arquivos dinamicos dentro de `world/`, `logs/`, `database/`, `plugins/`, arquivos extras em `configs/` ou binarios `*.jar` em `mods/`.
+3. Remocao de arquivos `.gitkeep` versionados nas pastas volateis de `app/runtime/`.
+4. Remocao ou enfraquecimento da regra no `.dockerignore` que impede o envio de `runtime/` para o contexto de build da imagem da aplicacao.
+5. Divergencia entre os subdiretorios de `app/runtime/` e os bind mounts configurados em `infra/docker/docker-compose.yml`.
+
+---
+
+## 5. Fontes Canonicas e Protocolo de Execucao
+
+Antes de modificar arquivos sob `app/runtime/**`, `.gitignore` ou `.dockerignore`, consulte `AGENTS.md`, `docs/infra-docker.md`, `.agents/rules/mcs-infra.mdc` e `.agents/rules/mcs-repo-hygiene.mdc`. Execute obrigatoriamente no **WSL Linux**:
+
+1. `make app-lint` (verifica fronteiras estruturais e regras de higiene)
+2. `python clean_workspace.py --stage clean` (elimina temporarios preservando os `.gitkeep` de `app/runtime/`)
+3. `git status` (confirma que apenas `app/runtime/configs/server.properties`, `app/runtime/configs/server-icon.png`, `app/runtime/mods/mods-manifest.json` e os `.gitkeep` constam como rastreados)

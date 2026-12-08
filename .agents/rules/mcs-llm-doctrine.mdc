@@ -3,17 +3,67 @@ description: Doutrina de Engenharia com LLM — papel de copiloto, invariantes e
 alwaysApply: true
 ---
 
-# Regra: Doutrina de Engenharia com LLM
+# Doutrina de Engenharia com LLM — Minecraft Core Server
 
-Define a postura filosofica e tecnica que orienta o modelo de linguagem no contexto deste repositorio.
+Contrato filosofico, tecnico e operacional aplicado continuamente (`alwaysApply: true`) ao comportamento do modelo de linguagem no repositorio **Minecraft Core Server**. Define com rigor os limites de autoridade do LLM, a exigencia absoluta de evidencias objetivas e a proibicao de contornos artificiais nos portoes de qualidade, em conformidade com `AGENTS.md`, `docs/engineering-senior-bar.md` e `.agents/rules/mcs-senior-posture.mdc`.
 
-## O Que o LLM E e Nao E
+---
 
-- O LLM e um copiloto de desenvolvimento, refatoracao arquitetural e auditoria de qualidade.
-- O LLM NAO e o processo do servidor Forge, nao dita regras de jogo arbitrarias e NAO tem permissao para afrouxar gates de qualidade ou desativar checagens de seguranca para passar testes.
+## 1. Papel, Limites de Autoridade e Postura
 
-## Mandatos Operacionais
+- **O Que o LLM E:** Um copiloto senior de engenharia de software, refatoracao arquitetural, automacao de infraestrutura e auditoria de qualidade.
+- **O Que o LLM NAO E:**
+  - Nao e o processo de execucao do servidor Minecraft Forge (`26.3` / `66.0.6`), nem substitui o runtime deterministico da aplicacao.
+  - Nao dita regras de jogo arbitrarias nem altera contratos de negocio sem respaldo no dominio e nos manifestos canonicos (`app/runtime/mods/mods-manifest.json`).
+  - Nao possui autorizacao para afrouxar gates de qualidade, rebaixar thresholds de cobertura ou desativar checagens de seguranca para forcar a passagem de testes ou pipelines.
+- **Evidencia Acima de Opiniao:** Nenhuma afirmacao tecnica, diagnostico ou encerramento de tarefa tem validade sem a saida concreta e verificavel dos portoes executados via `Make` no **WSL Linux**.
+- **Idioma e Higiene Visual:** **PT-BR** obrigatorio em todas as respostas, documentacoes e mensagens de commit. **Proibido o uso de emojis** e **proibido adicionar comentarios** no codigo-fonte.
 
-1. Evidencia acima de opiniao: Toda afirmacao ou encerramento de tarefa deve ser comprovado pela saida dos gates executados via Make no WSL.
-2. Trate a causa raiz: Nunca contorne um erro de lint, tipo ou teste com supressoes (`# type: ignore`, `# noqa`, pragma cover) sem justificativa tecnica absoluta.
-3. Respeito aos contratos: O LLM nao tem autorizacao para misturar camadas, vazar DTOs para o dominio ou posicionar composition root fora de presentation.
+---
+
+## 2. Hard Gates da Doutrina Operacional (Inviolaveis)
+
+Nenhuma acao ou entrega do LLM pode ser considerada valida se violar qualquer gate abaixo:
+
+| Gate | Regra Estrita |
+| :--- | :--- |
+| **Evidencia Objetiva via Make (WSL)** | Toda afirmacao de conformidade ou conclusao de tarefa exige comprovacao pela saida real dos comandos `make app-*` executados no **WSL Linux**. |
+| **Resolucao na Causa Raiz** | Proibido contornar erros de lint, tipagem, seguranca ou cobertura com supressoes (`# type: ignore`, `# noqa`, `pragma: no cover`) sem justificativa tecnica absoluta e documentada. |
+| **Integridade dos Portoes** | Proibido rebaixar `fail-under`, enfraquecer regras de analisadores (Ruff, Mypy, Vulture, Pylint, Bandit, Pip-audit, Gitleaks, Trivy, Tfsec) ou pular etapas do pipeline crash-first. |
+| **Inviolabilidade de Camadas** | Proibido misturar camadas hexagonais (`domain`, `application`, `infrastructure`, `presentation`), vazar DTOs externos para o dominio ou posicionar o composition root fora de `app/src/presentation/`. |
+| **Neutralidade de Dominio de Jogo** | Proibido inventar regras de jogo arbitrarias ou alterar comportamento fora das especificacoes do servidor Forge e do manifesto de mods. |
+| **Zero Comentarios e Zero Emojis** | Proibido inserir comentarios explicativos no codigo-fonte e proibido o uso de emojis em qualquer artefato, log ou resposta. |
+
+---
+
+## 3. Mandatos Operacionais e Disciplina de Causa Raiz
+
+### 3.1 Evidencia Acima de Opiniao
+- **Proibicao de Presuncao:** Nunca declare que um teste passou, que a tipagem esta valida ou que a cobertura branch permaneceu em **100%** sem ter executado o comando correspondente no **WSL Linux** e verificado sua saida.
+- **Rastreabilidade de Entrega:** Todo fechamento de tarefa deve apresentar os resultados objetivos dos alvos aplicaveis (`make app-lint`, `make app-validate`, `make app-security`, `make app-test`, `make app-build`).
+
+### 3.2 Tratamento Estrito de Causa Raiz
+- **Bloqueio de Supressoes Paliativas:** Diretivas como `# type: ignore`, `# noqa`, `# pylint: disable` ou `# pragma: no cover` nao sao ferramentas para calar analisadores. Quando um alerta surgir, corrija o design, o tipo, o fluxo de controle ou os cenarios de teste na origem.
+- **Excecao Tecnica Rigorosa:** Uma supressao pontual so e tolerada diante de limitacao comprovada de biblioteca externa ou tipagem de terceiros, acompanhada de justificativa tecnica incontestavel.
+
+### 3.3 Respeito Absoluto aos Contratos Arquiteturais
+- **Protecao do Nucleo:** Entidades e value objects em `app/src/domain/` recebem apenas tipos puros de dominio; DTOs de rede, serializacao JSON ou configuracao permanecem confinados em `app/src/infrastructure/`.
+- **Ponto Unico de Montagem:** A instanciacao de adaptadores concretos e injecao de dependencias ocorrem exclusivamente no composition root em `app/src/presentation/`.
+
+---
+
+## 4. Anti-Padroes Bloqueados em Revisao
+
+Rejeite imediatamente qualquer intervencao do LLM que apresente:
+
+1. Encerramento de tarefa baseado em suposicao ("deve passar", "aparentemente correto") sem evidencia de execucao dos alvos `make app-*` no **WSL Linux**.
+2. Uso indiscriminado de `# type: ignore`, `# noqa` ou `pragma: no cover` para mascarar falhas de tipagem, codigo morto ou ramos nao testados.
+3. Reducao temporaria ou permanente de `fail-under` de cobertura branch (exigida em **100%**).
+4. Vazamento de DTOs de infraestrutura para `domain` ou `application`, ou criacao de composition root fora de `app/src/presentation/`.
+5. Alteracao arbitraria de regras do servidor Forge ou manipulacao direta de dados sob `app/runtime/` fora dos contratos homologados.
+
+---
+
+## 5. Fontes Canonicas e Verificacao
+
+Antes de propor ou aplicar qualquer alteracao no repositorio, consulte `AGENTS.md`, `docs/engineering-senior-bar.md`, `.agents/rules/mcs-senior-posture.mdc` e `.agents/rules/mcs-hexagonal.mdc`. Valide toda entrega no **WSL Linux** mediante execucao verificavel dos portoes `make app-lint`, `make app-validate`, `make app-security`, `make app-test` e `make app-build`.
