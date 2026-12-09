@@ -2,7 +2,7 @@
 
 Padroes e postura tecnica exigidos de engenheiros de software e operadores seniores que atuam no repositorio Minecraft Core Server. Complementa a doutrina em [`llm-engineering-doctrine.md`](llm-engineering-doctrine.md) e a matriz em [`agent-coverage.md`](agent-coverage.md).
 
-Subagentes seniores: [`.agents/agents/mcs-senior-*.md`](../.agents/agents/). Habilidades correspondentes: `mcs-senior-software`, `mcs-senior-cloud-ops`, `mcs-senior-review`.
+Subagentes seniores: [`.agents/agents/*-senior.md`](../.agents/agents/). Habilidades correspondentes: `mcs-senior-software`, `mcs-senior-cloud-ops`, `mcs-senior-review`.
 
 ## 1. Postura de Engenharia Senior
 

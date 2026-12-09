@@ -96,9 +96,20 @@ def test_coverage_matrix_subagents_exist() -> None:
     agents_dir = repo_root / ".agents" / "agents"
     assert agents_dir.is_dir()
     expected_agents = {
-        "mcs-senior-cloud-ops.md",
-        "mcs-senior-qa-auditor.md",
-        "mcs-senior-software-engineer.md",
+        "arquiteto-de-software-senior.md",
+        "ci-cd-senior.md",
+        "devops-azure-senior.md",
+        "devops-docker-compose-senior.md",
+        "devops-github-actions-senior.md",
+        "devops-kubernetes-senior.md",
+        "devops-senior.md",
+        "devops-terraform-senior.md",
+        "engenheiro-de-software-senior.md",
+        "logging-senior.md",
+        "observabilidade-senior.md",
+        "python-senior.md",
+        "qa-senior.md",
+        "testes-senior.md",
     }
     present_agents = {path.name for path in agents_dir.glob("*.md")}
     assert expected_agents.issubset(present_agents)

@@ -47,7 +47,7 @@ Nenhuma entrega tecnica pode ser aprovada se violar qualquer gate abaixo:
 | :--- | :--- | :--- |
 | **Tratamento de Excecoes** | Capturar falhas de transporte/I/O nos adaptadores de `app/src/infrastructure/` e converte-las em excecoes semanticas de aplicacao antes de retornar aos use cases. | Impede vazamento de excecoes de `requests`, `OSError` ou detalhes de protocolo HTTP para `application` e `domain`. |
 | **Modelagem de Dados** | Utilizar `@dataclass(frozen=True)` e tipos primitivos protegidos (como `tuple` em vez de `list` mutavel) para entidades, value objects e DTOs. | Garante previsibilidade, seguranca contra efeitos colaterais e validacao deterministica de invariantes na instanciacao. |
-| **Competencias de Equipe** | Isolar logica de aplicacao/TDD (`mcs-senior-software-engineer`) da orquestracao de contêineres/nuvem (`mcs-senior-cloud-ops`). | Evita acoplamento entre regras de sincronizacao de mods e topologia de deploy Docker ou Azure AKS. |
+| **Competencias de Equipe** | Isolar logica de aplicacao/TDD (`engenheiro-de-software-senior`) da orquestracao de contêineres/nuvem (`devops-senior`). | Evita acoplamento entre regras de sincronizacao de mods e topologia de deploy Docker ou Azure AKS. |
 
 ---
 

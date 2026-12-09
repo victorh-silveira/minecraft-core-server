@@ -121,7 +121,7 @@ O harness canonico e agnostico do projeto esta versionado em `.agents/` e estrut
 
 - **Regras (`.agents/rules/` — 18 essenciais):** `mcs-domain-pure.mdc`, `mcs-engineering.mdc`, `mcs-hexagonal.mdc`, `mcs-infra.mdc`, `mcs-llm-doctrine.mdc`, `mcs-logging.mdc`, `mcs-mods-sync.mdc`, `mcs-python-deps.mdc`, `mcs-repo-hygiene.mdc`, `mcs-runtime-data.mdc`, `mcs-scripts.mdc`, `mcs-senior-cicd.mdc`, `mcs-senior-cloud.mdc`, `mcs-senior-docker.mdc`, `mcs-senior-posture.mdc`, `mcs-senior-python.mdc`, `mcs-surface-sync.mdc`, `mcs-testing.mdc`.
 - **Habilidades (`.agents/skills/` — 12 essenciais):** `mcs-hexagonal-tdd`, `mcs-infra-stack`, `mcs-logging-audit`, `mcs-mods-sync`, `mcs-ops-runbook`, `mcs-precommit`, `mcs-python-deps`, `mcs-repo-hygiene`, `mcs-senior-cloud-ops`, `mcs-senior-review`, `mcs-senior-software`, `mcs-surface-sync`.
-- **Subagentes Especialistas (`.agents/agents/` — 3 senior):** `mcs-senior-software-engineer`, `mcs-senior-cloud-ops`, `mcs-senior-qa-auditor`.
+- **Subagentes Especialistas (`.agents/agents/` — 14 canonicos):** `arquiteto-de-software-senior`, `engenheiro-de-software-senior`, `python-senior`, `devops-senior`, `devops-azure-senior`, `devops-docker-compose-senior`, `devops-github-actions-senior`, `devops-kubernetes-senior`, `devops-terraform-senior`, `ci-cd-senior`, `observabilidade-senior`, `logging-senior`, `qa-senior`, `testes-senior`.
 - **Servidores MCP (`.agents/mcp.json` — 2 configurados):** `filesystem` (restrito a raiz `.`) e `context7` (consulta documental sem exposicao de segredos).
 - **Referencias Complementares:** Matriz de cobertura em [`docs/agent-coverage.md`](docs/agent-coverage.md) e contrato arquitetural em [`prompt-model.md`](prompt-model.md).
 
@@ -129,21 +129,21 @@ O harness canonico e agnostico do projeto esta versionado em `.agents/` e estrut
 
 | Tipo de Tarefa | Documentacao Primaria | Regras (`.agents/rules/`) | Habilidades (`.agents/skills/`) | Subagente Recomendado |
 | :--- | :--- | :--- | :--- | :--- |
-| **Doutrina LLM / Governanca de Agentes** | `docs/llm-engineering-doctrine.md`, `prompt-model.md` | `mcs-llm-doctrine.mdc`, `mcs-engineering.mdc` | `mcs-surface-sync` | `mcs-senior-qa-auditor` |
-| **Nova feature Python / Dominio / TDD** | `docs/arquitetura.md`, `docs/structure.md` | `mcs-hexagonal.mdc`, `mcs-domain-pure.mdc`, `mcs-testing.mdc` | `mcs-hexagonal-tdd` | `mcs-senior-software-engineer` |
-| **Design avancado / Refatoracao Python 3.13+** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-senior-python.mdc`, `mcs-senior-posture.mdc` | `mcs-senior-software`, `mcs-hexagonal-tdd` | `mcs-senior-software-engineer` |
-| **Testes automatizados / Cobertura branch** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-testing.mdc`, `mcs-senior-python.mdc` | `mcs-hexagonal-tdd`, `mcs-precommit` | `mcs-senior-software-engineer` |
-| **Sincronizacao de mods / Resolvers / Manifesto** | `docs/arquitetura.md`, `docs/configuration.md` | `mcs-mods-sync.mdc`, `mcs-runtime-data.mdc` | `mcs-mods-sync` | `mcs-senior-software-engineer` |
-| **Logging e telemetria** | `docs/engineering-logging.md` | `mcs-logging.mdc`, `mcs-domain-pure.mdc` | `mcs-logging-audit` | `mcs-senior-software-engineer` |
-| **Scripts de automacao (`app/scripts/**`)** | `docs/operations.md`, `docs/structure.md` | `mcs-scripts.mdc`, `mcs-repo-hygiene.mdc` | `mcs-ops-runbook`, `mcs-repo-hygiene` | `mcs-senior-software-engineer` |
-| **Docker / Dockerfile / Runtime / Bind mounts** | `docs/infra-docker.md`, `docs/structure.md` | `mcs-infra.mdc`, `mcs-senior-docker.mdc`, `mcs-runtime-data.mdc` | `mcs-infra-stack` | `mcs-senior-cloud-ops` |
-| **Azure AKS / Terraform / IaC / CI-CD** | `docs/architecture.md`, `docs/azure.md`, `docs/operations.md` | `mcs-senior-cloud.mdc`, `mcs-senior-cicd.mdc`, `mcs-infra.mdc` | `mcs-senior-cloud-ops` | `mcs-senior-cloud-ops` |
-| **Operacao AKS & Docker / RCON / Backup** | `docs/operations.md`, `docs/azure.md`, `docs/infra-docker.md` | `mcs-senior-cloud.mdc`, `mcs-infra.mdc`, `mcs-runtime-data.mdc` | `mcs-ops-runbook` | `mcs-senior-cloud-ops` |
-| **Revisao de codigo / Auditoria QA** | `docs/engineering-senior-bar.md`, `docs/engineering-python.md` | `mcs-senior-posture.mdc`, `mcs-engineering.mdc`, `mcs-llm-doctrine.mdc` | `mcs-senior-review` | `mcs-senior-qa-auditor` |
-| **Pre-commit / Commitlint / Hooks locais** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-engineering.mdc`, `mcs-testing.mdc`, `mcs-surface-sync.mdc` | `mcs-precommit` | `mcs-senior-qa-auditor` |
-| **Dependencias Python (`pyproject.toml` / `requirements`)** | `docs/engineering-python-deps.md` | `mcs-python-deps.mdc` | `mcs-python-deps` | `mcs-senior-software-engineer` |
-| **Limpeza e remocao de codigo morto (`Vulture`)** | `docs/engineering-repo-hygiene.md` | `mcs-repo-hygiene.mdc` | `mcs-repo-hygiene` | `mcs-senior-software-engineer` |
-| **Fechamento de tarefa e sincronizacao** | `docs/engineering-surface-sync.md`, `docs/agent-coverage.md` | `mcs-surface-sync.mdc` | `mcs-surface-sync` | `mcs-senior-qa-auditor` |
+| **Doutrina LLM / Governanca de Agentes** | `docs/llm-engineering-doctrine.md`, `prompt-model.md` | `mcs-llm-doctrine.mdc`, `mcs-engineering.mdc` | `mcs-surface-sync` | `qa-senior` |
+| **Nova feature Python / Dominio / TDD** | `docs/arquitetura.md`, `docs/structure.md` | `mcs-hexagonal.mdc`, `mcs-domain-pure.mdc`, `mcs-testing.mdc` | `mcs-hexagonal-tdd` | `engenheiro-de-software-senior` |
+| **Design avancado / Refatoracao Python 3.13+** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-senior-python.mdc`, `mcs-senior-posture.mdc` | `mcs-senior-software`, `mcs-hexagonal-tdd` | `engenheiro-de-software-senior` |
+| **Testes automatizados / Cobertura branch** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-testing.mdc`, `mcs-senior-python.mdc` | `mcs-hexagonal-tdd`, `mcs-precommit` | `engenheiro-de-software-senior` |
+| **Sincronizacao de mods / Resolvers / Manifesto** | `docs/arquitetura.md`, `docs/configuration.md` | `mcs-mods-sync.mdc`, `mcs-runtime-data.mdc` | `mcs-mods-sync` | `engenheiro-de-software-senior` |
+| **Logging e telemetria** | `docs/engineering-logging.md` | `mcs-logging.mdc`, `mcs-domain-pure.mdc` | `mcs-logging-audit` | `engenheiro-de-software-senior` |
+| **Scripts de automacao (`app/scripts/**`)** | `docs/operations.md`, `docs/structure.md` | `mcs-scripts.mdc`, `mcs-repo-hygiene.mdc` | `mcs-ops-runbook`, `mcs-repo-hygiene` | `engenheiro-de-software-senior` |
+| **Docker / Dockerfile / Runtime / Bind mounts** | `docs/infra-docker.md`, `docs/structure.md` | `mcs-infra.mdc`, `mcs-senior-docker.mdc`, `mcs-runtime-data.mdc` | `mcs-infra-stack` | `devops-senior` |
+| **Azure AKS / Terraform / IaC / CI-CD** | `docs/architecture.md`, `docs/azure.md`, `docs/operations.md` | `mcs-senior-cloud.mdc`, `mcs-senior-cicd.mdc`, `mcs-infra.mdc` | `devops-senior` | `mcs-senior-cloud-ops` |
+| **Operacao AKS & Docker / RCON / Backup** | `docs/operations.md`, `docs/azure.md`, `docs/infra-docker.md` | `mcs-senior-cloud.mdc`, `mcs-infra.mdc`, `mcs-runtime-data.mdc` | `mcs-ops-runbook` | `devops-senior` |
+| **Revisao de codigo / Auditoria QA** | `docs/engineering-senior-bar.md`, `docs/engineering-python.md` | `mcs-senior-posture.mdc`, `mcs-engineering.mdc`, `mcs-llm-doctrine.mdc` | `mcs-senior-review` | `qa-senior` |
+| **Pre-commit / Commitlint / Hooks locais** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-engineering.mdc`, `mcs-testing.mdc`, `mcs-surface-sync.mdc` | `mcs-precommit` | `qa-senior` |
+| **Dependencias Python (`pyproject.toml` / `requirements`)** | `docs/engineering-python-deps.md` | `mcs-python-deps.mdc` | `mcs-python-deps` | `engenheiro-de-software-senior` |
+| **Limpeza e remocao de codigo morto (`Vulture`)** | `docs/engineering-repo-hygiene.md` | `mcs-repo-hygiene.mdc` | `mcs-repo-hygiene` | `engenheiro-de-software-senior` |
+| **Fechamento de tarefa e sincronizacao** | `docs/engineering-surface-sync.md`, `docs/agent-coverage.md` | `mcs-surface-sync.mdc` | `mcs-surface-sync` | `qa-senior` |
 
 ---
 
