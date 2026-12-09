@@ -35,7 +35,7 @@ flowchart LR
 
 | Fase | Job | Notas |
 |------|-----|-------|
-| CI | `CI - Commitlint` / Python / Docker / Kubernetes / Terraform / GitHub / Scripts | Steps `Tech \| Stage` (Lint → Build) |
+| CI | `CI - Commitlint` / Python / Docker / Kubernetes / Terraform / Workflows / Scripts | Steps `Tech \| Stage` (Lint → Build) |
 | CD infra | `CD - Deploy Infra` | Steps `Infra \| *`; `[skip-cd]`, `[force-infra]` |
 | Release | `CI - Release` | `Release \| Tags`, `Release \| Semantic` |
 | CD app | `CD - Deploy App` | Steps `App \| *` |

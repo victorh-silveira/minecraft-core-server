@@ -227,7 +227,7 @@ jobs:
         run: make ci-terraform CI_PYTHON=python
 
   github:
-    name: CI - GitHub
+    name: CI - Workflows
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
