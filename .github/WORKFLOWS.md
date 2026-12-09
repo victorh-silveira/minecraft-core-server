@@ -7,6 +7,7 @@ Pipelines de integracao, entrega e destroy da stack Minecraft Server na Azure.
 ```mermaid
 flowchart LR
   subgraph ci [CI paralelo por area]
+    CL[Commitlint]
     PY[Python]
     DK[Docker]
     K8[Kubernetes]
@@ -14,7 +15,8 @@ flowchart LR
     GH[GitHub]
     SH[Scripts]
   end
-  PY --> I[Deploy Infra]
+  CL --> I[Deploy Infra]
+  PY --> I
   DK --> I
   K8 --> I
   TF --> I
@@ -23,7 +25,8 @@ flowchart LR
   I --> R[Release]
   R -->|nova tag| A[Deploy App]
   A --> P[Pos-deploy]
-  PY --> S[Resumo]
+  CL --> S[Resumo]
+  PY --> S
   I --> S
   R --> S
   A --> S
@@ -32,7 +35,7 @@ flowchart LR
 
 | Fase | Job | Notas |
 |------|-----|-------|
-| CI | `CI - Python` / Docker / Kubernetes / Terraform / GitHub / Scripts | Steps `Tech \| Stage` (Lint → Build) |
+| CI | `CI - Commitlint` / Python / Docker / Kubernetes / Terraform / GitHub / Scripts | Steps `Tech \| Stage` (Lint → Build) |
 | CD infra | `CD - Deploy Infra` | Steps `Infra \| *`; `[skip-cd]`, `[force-infra]` |
 | Release | `CI - Release` | `Release \| Tags`, `Release \| Semantic` |
 | CD app | `CD - Deploy App` | Steps `App \| *` |

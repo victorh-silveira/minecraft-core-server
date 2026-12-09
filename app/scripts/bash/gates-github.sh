@@ -75,7 +75,7 @@ import yaml
 
 data = yaml.safe_load(Path(".github/workflows/ci.yml").read_text(encoding="utf-8"))
 jobs = set((data.get("jobs") or {}).keys())
-required = {"python", "docker", "kubernetes", "terraform", "github", "scripts"}
+required = {"commitlint", "python", "docker", "kubernetes", "terraform", "github", "scripts"}
 missing = sorted(required - jobs)
 if missing:
     print(f"[ERRO] jobs CI ausentes: {missing}")

@@ -263,7 +263,7 @@ jobs:
 
   deploy-infra:
     name: CD - Deploy Infra
-    needs: [python, docker, kubernetes, terraform, github, scripts]
+    needs: [commitlint, python, docker, kubernetes, terraform, github, scripts]
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -326,6 +326,7 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       !contains(github.event.head_commit.message, '[skip-cd]') &&
+      needs.commitlint.result == 'success' &&
       needs.python.result == 'success' &&
       needs.docker.result == 'success' &&
       needs.kubernetes.result == 'success' &&
@@ -450,7 +451,7 @@ jobs:
 
   pipeline-summary:
     name: CI - Resumo
-    needs: [python, docker, kubernetes, terraform, github, scripts, deploy-infra, release, deploy-app, post-deploy]
+    needs: [commitlint, python, docker, kubernetes, terraform, github, scripts, deploy-infra, release, deploy-app, post-deploy]
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -465,6 +466,7 @@ jobs:
       - name: Resumo | Pipeline
         uses: ./.github/actions/shared/pipeline-summary
         with:
+          commitlint: ${{ needs.commitlint.result }}
           python: ${{ needs.python.result }}
           docker: ${{ needs.docker.result }}
           kubernetes: ${{ needs.kubernetes.result }}

@@ -108,14 +108,14 @@ Detalhe de secrets: [.github/WORKFLOWS.md](../.github/WORKFLOWS.md).
 
 | Job | Conteudo |
 |-----|----------|
-| `CI - Python` ... `CI - Scripts` | Matriz crash-first por area (paralelo entre jobs) |
+| `CI - Commitlint` ... `CI - Scripts` | Matriz crash-first por area (paralelo entre jobs) |
 | `CD - Deploy Infra` | `terraform apply` condicional + environment `production-infra` |
 | `CI - Release` | sync tags + semantic-release apos gates |
 | `CD - Deploy App` | build/push GHCR, Trivy image, rollout AKS por digest, environment `production` |
 | `CD - Pos-deploy` | annotations, `test-aks.sh`, probe TCP 25565 |
 | `CI/CD - Resumo` | tabela de status no GitHub Summary |
 
-PR em `main`: jobs CI por area (Python, Docker, Kubernetes, Terraform, GitHub, Scripts).
+PR em `main`: jobs CI por area (Commitlint, Python, Docker, Kubernetes, Terraform, GitHub, Scripts).
 
 ### CD manual — `cd.yml`
 
