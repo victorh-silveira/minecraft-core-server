@@ -69,7 +69,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Portao de qualidade do servidor Minecraft")
     parser.add_argument("--stage", required=True, choices=[*STAGES, "pytest"], help="Estagio a executar")
     parser.add_argument("--area", default="all", choices=AREAS, help="Area da matriz")
-    parser.add_argument("--coverage-fail-under", type=int, default=100, help="Cobertura minima Python")
+    parser.add_argument("--coverage-fail-under", type=int, choices=(100,), default=100, help="Cobertura minima Python")
     args = parser.parse_args()
     stage = "test" if args.stage == "pytest" else args.stage
     if stage == "clean":

@@ -40,6 +40,9 @@ RESET  := \033[0m
 	k8s-deploy k8s-apply k8s-annotate k8s-test
 
 help:
+	@echo "  ci-quality               - Executa os gates técnicos do pre-commit e do CI"
+	@echo "  ci-local                 - Executa todos os gates exigidos pelo CI"
+	@echo "  clean-workspace          - Executa uma etapa, por exemplo AREA=python STAGE=test"
 	@echo -e "$(BLUE)========================================================================$(RESET)"
 	@echo -e "$(GREEN)                   MINECRAFT CORE SERVER - MENU DE AJUDA                $(RESET)"
 	@echo -e "$(BLUE)========================================================================$(RESET)"
@@ -48,7 +51,7 @@ help:
 	@echo -e "$(YELLOW)Python:$(RESET) WSL + .venv ($(APP_DIR)/requirements*.txt)"
 	@echo -e ""
 	@echo -e "$(YELLOW)App:$(RESET)"
-	@echo -e "  $(GREEN)app-clean$(RESET)            - Limpa caches, artefactos e logs locais"
+	@echo -e "  $(GREEN)app-clean$(RESET)            - Limpa caches e artefatos locais"
 	@echo -e "  $(GREEN)app-install$(RESET)          - Instala dependencias no .venv"
 	@echo -e "  $(GREEN)app-lint$(RESET)             - Lint crash-first (Python, Docker, K8s, Terraform, GitHub, Scripts)"
 	@echo -e "  $(GREEN)app-pre-commit$(RESET)       - Instala e valida githooks pre-commit"
@@ -85,24 +88,6 @@ help:
 
 app-install:
 	$(DEV_ENV) python -c "import ruff, pytest, pre_commit, mypy, interrogate; print('Dependencias Python OK')"
-
-app-lint: app-install
-	$(DEV_ENV) bash -lc "$(OPS) --area all --stage lint"
-
-app-validate: app-install
-	$(DEV_ENV) bash -lc "$(OPS) --area all --stage validate"
-
-app-test: app-install
-	$(DEV_ENV) bash -lc "$(OPS) --area all --stage test --coverage-fail-under 100"
-
-app-security: app-install
-	$(DEV_ENV) bash -lc "$(OPS) --area all --stage security"
-
-app-build: app-install
-	$(DEV_ENV) bash -lc "$(OPS) --area all --stage build"
-
-app-clean: app-install
-	$(DEV_ENV) bash -lc "$(OPS) --stage clean"
 
 app-run: app-install
 	$(DEV_ENV) bash -lc "python run.py"
@@ -142,7 +127,7 @@ ci-infra: ci-fmt
 	$(CI_INFRA) validate
 	$(CI_INFRA) build
 
-ci-pre-push: app-lint app-security app-test app-validate app-build
+ci-pre-push: ci-quality
 
 ci-test: app-test
 
@@ -223,3 +208,136 @@ k8s-annotate:
 
 k8s-test:
 	$(RUN_LINUX) bash $(APP_DIR)/scripts/bash/test-aks.sh
+
+CI_PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+CI_WORKSPACE = $(CI_PYTHON) app/scripts/operations/clean_workspace.py
+QUALITY_PYPROJECT := app/pyproject.toml
+QUALITY_PYTHON_PIN := app/.python-version
+QUALITY_GATE_TARGETS := gate-python-lint gate-python-security gate-python-test gate-python-validate gate-python-build gate-docker-lint gate-docker-security gate-docker-test gate-docker-validate gate-docker-build gate-kubernetes-lint gate-kubernetes-security gate-kubernetes-test gate-kubernetes-validate gate-kubernetes-build gate-terraform-lint gate-terraform-security gate-terraform-test gate-terraform-validate gate-terraform-build gate-github-lint gate-github-security gate-github-test gate-github-validate gate-github-build gate-scripts-lint gate-scripts-security gate-scripts-test gate-scripts-validate gate-scripts-build
+QUALITY_CLEAN_AREA := all
+include linters/quality.mk
+
+ci-python: quality-parity
+	+@set -e; for gate in gate-python-lint gate-python-security gate-python-test gate-python-validate gate-python-build; do \
+		$(MAKE) --no-print-directory "$$gate"; \
+	done
+
+ci-docker:
+	+@set -e; for gate in gate-docker-lint gate-docker-security gate-docker-test gate-docker-validate gate-docker-build; do \
+		$(MAKE) --no-print-directory "$$gate"; \
+	done
+
+ci-kubernetes:
+	+@set -e; for gate in gate-kubernetes-lint gate-kubernetes-security gate-kubernetes-test gate-kubernetes-validate gate-kubernetes-build; do \
+		$(MAKE) --no-print-directory "$$gate"; \
+	done
+
+ci-terraform:
+	+@set -e; for gate in gate-terraform-lint gate-terraform-security gate-terraform-test gate-terraform-validate gate-terraform-build; do \
+		$(MAKE) --no-print-directory "$$gate"; \
+	done
+
+ci-github:
+	+@set -e; for gate in gate-github-lint gate-github-security gate-github-test gate-github-validate gate-github-build; do \
+		$(MAKE) --no-print-directory "$$gate"; \
+	done
+
+ci-scripts:
+	+@set -e; for gate in gate-scripts-lint gate-scripts-security gate-scripts-test gate-scripts-validate gate-scripts-build; do \
+		$(MAKE) --no-print-directory "$$gate"; \
+	done
+
+gate-python-lint: quality-python-version
+	$(CI_WORKSPACE) --area python --stage lint
+
+gate-python-security: quality-python-version
+	$(CI_WORKSPACE) --area python --stage security
+
+gate-python-test: quality-python-version
+	$(CI_WORKSPACE) --area python --stage test --coverage-fail-under 100
+
+gate-python-validate: quality-python-version
+	$(CI_WORKSPACE) --area python --stage validate
+
+gate-python-build: quality-python-version
+	$(CI_WORKSPACE) --area python --stage build
+
+gate-docker-lint:
+	$(CI_WORKSPACE) --area docker --stage lint
+
+gate-docker-security:
+	$(CI_WORKSPACE) --area docker --stage security
+
+gate-docker-test:
+	$(CI_WORKSPACE) --area docker --stage test
+
+gate-docker-validate:
+	$(CI_WORKSPACE) --area docker --stage validate
+
+gate-docker-build:
+	$(CI_WORKSPACE) --area docker --stage build
+	TRIVY_IMAGE=minecraft-core-server:latest $(CI_WORKSPACE) --area docker --stage security
+
+gate-kubernetes-lint:
+	$(CI_WORKSPACE) --area kubernetes --stage lint
+
+gate-kubernetes-security:
+	$(CI_WORKSPACE) --area kubernetes --stage security
+
+gate-kubernetes-test:
+	$(CI_WORKSPACE) --area kubernetes --stage test
+
+gate-kubernetes-validate:
+	$(CI_WORKSPACE) --area kubernetes --stage validate
+
+gate-kubernetes-build:
+	$(CI_WORKSPACE) --area kubernetes --stage build
+
+gate-terraform-lint:
+	$(CI_WORKSPACE) --area terraform --stage lint
+
+gate-terraform-security:
+	$(CI_WORKSPACE) --area terraform --stage security
+
+gate-terraform-test:
+	$(CI_WORKSPACE) --area terraform --stage test
+
+gate-terraform-validate:
+	$(CI_WORKSPACE) --area terraform --stage validate
+
+gate-terraform-build:
+	$(CI_WORKSPACE) --area terraform --stage build
+
+gate-github-lint:
+	$(CI_WORKSPACE) --area github --stage lint
+
+gate-github-security:
+	$(CI_WORKSPACE) --area github --stage security
+
+gate-github-test:
+	$(CI_WORKSPACE) --area github --stage test
+
+gate-github-validate:
+	$(CI_WORKSPACE) --area github --stage validate
+
+gate-github-build:
+	$(CI_WORKSPACE) --area github --stage build
+
+gate-scripts-lint:
+	$(CI_WORKSPACE) --area scripts --stage lint
+
+gate-scripts-security:
+	$(CI_WORKSPACE) --area scripts --stage security
+
+gate-scripts-test:
+	$(CI_WORKSPACE) --area scripts --stage test
+
+gate-scripts-validate:
+	$(CI_WORKSPACE) --area scripts --stage validate
+
+gate-scripts-build:
+	$(CI_WORKSPACE) --area scripts --stage build
+
+.PHONY: ci-local ci-quality ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts $(QUALITY_GATE_TARGETS)
+ci-local: ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts
+ci-quality: ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts

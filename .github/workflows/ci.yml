@@ -6,31 +6,9 @@ env:
 on:
   push:
     branches: [main]
-    paths:
-      - ".dockerignore"
-      - ".gitattributes"
-      - ".gitignore"
-      - ".github/**"
-      - "app/**"
-      - "docs/**"
-      - "infra/**"
-      - "linters/**"
-      - "Makefile"
-      - "README.md"
 
   pull_request:
     branches: [main]
-    paths:
-      - ".dockerignore"
-      - ".gitattributes"
-      - ".gitignore"
-      - ".github/**"
-      - "app/**"
-      - "docs/**"
-      - "infra/**"
-      - "linters/**"
-      - "Makefile"
-      - "README.md"
 
   workflow_dispatch:
     inputs:
@@ -84,25 +62,8 @@ jobs:
             chmod +x "$HOME/.local/bin/gitleaks"
           fi
 
-      - name: Python | Lint
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area python --stage lint
-
-      - name: Python | Seguranca
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area python --stage security
-
-      - name: Python | Testes
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area python --stage test --coverage-fail-under 100
-
-      - name: Python | Validate
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area python --stage validate
-
-      - name: Python | Build
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area python --stage build
+      - name: Gates locais de python
+        run: make ci-python CI_PYTHON=python
 
   docker:
     name: CI - Docker
@@ -148,31 +109,8 @@ jobs:
           restore-keys: |
             trivy-cache-${{ runner.os }}-
 
-      - name: Docker | Lint
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area docker --stage lint
-
-      - name: Docker | Seguranca
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area docker --stage security
-
-      - name: Docker | Testes
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area docker --stage test
-
-      - name: Docker | Validate
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area docker --stage validate
-
-      - name: Docker | Build
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area docker --stage build
-
-      - name: Docker | Imagem segura
-        shell: bash
-        env:
-          TRIVY_IMAGE: minecraft-core-server:latest
-        run: python app/scripts/operations/clean_workspace.py --area docker --stage security
+      - name: Gates locais de docker
+        run: make ci-docker CI_PYTHON=python
 
   kubernetes:
     name: CI - Kubernetes
@@ -202,25 +140,8 @@ jobs:
           restore-keys: |
             trivy-cache-${{ runner.os }}-
 
-      - name: Kubernetes | Lint
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area kubernetes --stage lint
-
-      - name: Kubernetes | Seguranca
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area kubernetes --stage security
-
-      - name: Kubernetes | Testes
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area kubernetes --stage test
-
-      - name: Kubernetes | Validate
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area kubernetes --stage validate
-
-      - name: Kubernetes | Build
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area kubernetes --stage build
+      - name: Gates locais de kubernetes
+        run: make ci-kubernetes CI_PYTHON=python
 
   terraform:
     name: CI - Terraform
@@ -276,25 +197,8 @@ jobs:
             chmod +x "$HOME/.local/bin/tfsec"
           fi
 
-      - name: Terraform | Lint
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area terraform --stage lint
-
-      - name: Terraform | Seguranca
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area terraform --stage security
-
-      - name: Terraform | Testes
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area terraform --stage test
-
-      - name: Terraform | Validate
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area terraform --stage validate
-
-      - name: Terraform | Build
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area terraform --stage build
+      - name: Gates locais de terraform
+        run: make ci-terraform CI_PYTHON=python
 
   github:
     name: CI - GitHub
@@ -311,25 +215,8 @@ jobs:
           dev: "false"
           yaml: "true"
 
-      - name: GitHub | Lint
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area github --stage lint
-
-      - name: GitHub | Seguranca
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area github --stage security
-
-      - name: GitHub | Testes
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area github --stage test
-
-      - name: GitHub | Validate
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area github --stage validate
-
-      - name: GitHub | Build
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area github --stage build
+      - name: Gates locais de github
+        run: make ci-github CI_PYTHON=python
 
   scripts:
     name: CI - Scripts
@@ -345,25 +232,8 @@ jobs:
         with:
           dev: "false"
 
-      - name: Scripts | Lint
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area scripts --stage lint
-
-      - name: Scripts | Seguranca
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area scripts --stage security
-
-      - name: Scripts | Testes
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area scripts --stage test
-
-      - name: Scripts | Validate
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area scripts --stage validate
-
-      - name: Scripts | Build
-        shell: bash
-        run: python app/scripts/operations/clean_workspace.py --area scripts --stage build
+      - name: Gates locais de scripts
+        run: make ci-scripts CI_PYTHON=python
 
   deploy-infra:
     name: CD - Deploy Infra

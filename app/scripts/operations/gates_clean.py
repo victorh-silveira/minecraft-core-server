@@ -1,4 +1,4 @@
-"""Rotina de limpeza de caches, artefatos temporarios e logs locais."""
+"""Rotina de limpeza de caches e artefatos temporarios."""
 
 import shutil
 from pathlib import Path
@@ -20,7 +20,7 @@ def _safe_remove(path: Path) -> None:
 
 
 def stage_clean() -> None:
-    """Remove caches e artefatos temporarios preservando mundo, manifesto e .env.example."""
+    """Remove caches e artefatos temporarios preservando o runtime."""
     print("\n>>> Executando: Limpeza full-stack")
     for path in REPO_ROOT.rglob("__pycache__"):
         if path.is_dir() and "app" in path.parts:
@@ -50,9 +50,4 @@ def stage_clean() -> None:
     for path in (REPO_ROOT / "infra" / "terraform").rglob(".terraform"):
         if path.is_dir():
             _safe_remove(path)
-    logs_dir = APP_ROOT / "runtime" / "logs"
-    if logs_dir.is_dir():
-        for path in logs_dir.glob("*.log"):
-            if path.is_file():
-                _safe_remove(path)
-    print("[OK] Limpeza concluida (world, manifesto e .env.example preservados).")
+    print("[OK] Limpeza concluida com os dados de runtime preservados.")

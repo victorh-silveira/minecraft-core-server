@@ -1,67 +1,73 @@
-# ---- AMBIENTES VIRTUAIS E SEGREDOS ----
+# Ambientes, segredos e dependências locais
 .env
-**/.env
-!**/.env.example
+.env.*
+!.env.example
+!.env.*.example
+!.env.example.*
 .venv/
-env/
+.venv-*/
 venv/
+env/
+node_modules/
 
-# ---- FERRAMENTAS DE DESENVOLVIMENTO ----
-.tools/
+# Caches, cobertura e artefatos de build
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg
+*.egg-info/
+.eggs/
 .cache/
 .pre-commit/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.tox/
+.hypothesis/
 .coverage
-**/.coverage
+.coverage.*
+coverage.xml
 htmlcov/
-**/htmlcov/
-
-# ---- PYTHON: CACHES E ARTEFATOS DE BUILD ----
-*$py.class
-*.egg-info/
-*.py[cod]
-__pycache__/
 build/
 dist/
 
-# ---- LOGS ----
+# Logs locais
 *.log
-
-# ---- NODE / NPM / HUSKY (ARTEFATOS LOCAIS) ----
-.husky/
-node_modules/
 npm-debug.log*
-package-lock.json
-package.json
 yarn-debug.log*
 yarn-error.log*
 
-# ---- IA E HARNESS DE AGENTES (GENERICO / MCP) ----
+# Editores e sistema operacional
+.idea/
+.vscode/*
+!.vscode/settings.json
+*.swp
+*.swo
+.DS_Store
+desktop.ini
+Thumbs.db
+ehthumbs.db
+
+# Harness local e arquivos compartilhados
 .agent/
 .antigravity/
-.gemini/
 .cursor/
+.gemini/
 .agents/*
+!.agents/agents/
+!.agents/agents/**
 !.agents/rules/
 !.agents/rules/**
 !.agents/skills/
 !.agents/skills/**
-!.agents/agents/
-!.agents/agents/**
 !.agents/mcp.json
 
-# ---- IDEs E SISTEMA OPERACIONAL ----
-*.swp
-*.swo
-.DS_Store
-.idea/
-.vscode/*
-!.vscode/settings.json
-desktop.ini
-Thumbs.db
-
-# ---- TERRAFORM ----
+# Exceções do projeto
+# Ferramentas, Terraform e runtime do Minecraft
+.tools/
+.husky/
+package-lock.json
+package.json
 infra/terraform/**/.terraform/
 infra/terraform/**/*.tfstate
 infra/terraform/**/*.tfstate.*

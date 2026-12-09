@@ -35,7 +35,42 @@ permissions:
   id-token: write
 
 jobs:
+  verificar-ci:
+    name: Confirmar gates do commit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Conferir revisão e resultado dos jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_TAG: ${{ github.event.release.tag_name || inputs.image_tag }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          if [[ "$MODE" != deploy-infra ]]; then
+            git check-ref-format "refs/tags/$IMAGE_TAG"
+            test "$(git rev-parse --verify "refs/tags/$IMAGE_TAG^{commit}")" = "$sha"
+          fi
+          run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f head_sha="$sha" -F per_page=1 --jq '.workflow_runs[0].id // empty')
+          test -n "$run" || { echo "::error::CI ausente para $sha"; exit 1; }
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest" \
+            --jq '.jobs[] | [.name, .conclusion] | @tsv' > "$RUNNER_TEMP/ci-jobs"
+          for area in Python Docker Kubernetes Terraform GitHub Scripts; do
+            grep -Fxq "$(printf 'CI - %s\tsuccess' "$area")" "$RUNNER_TEMP/ci-jobs" || {
+              echo "::error::Gate obrigatório sem sucesso para $sha ($area)"
+              exit 1
+            }
+          done
+
   deploy-infra:
+    needs: verificar-ci
     name: CD - Deploy Infra
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy-infra'
     runs-on: ubuntu-latest
@@ -55,6 +90,7 @@ jobs:
           confirm_token: ${{ inputs.confirm_infra }}
 
   deploy-app:
+    needs: verificar-ci
     name: CD - Deploy App
     if: >-
       github.event_name == 'release' ||

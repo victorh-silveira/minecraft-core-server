@@ -3,7 +3,7 @@ name = "minecraft-server"
 version = "0.0.0"
 description = "Servidor Minecraft Forge 26.3 sem mods com Docker Compose e Azure AKS."
 readme = "../README.md"
-requires-python = ">=3.13,<4"
+requires-python = "==3.13.18"
 dependencies = [
     "requests>=2.34.2",
 ]
@@ -132,9 +132,8 @@ exclude_lines = [
 ]
 
 [tool.vulture]
-min_confidence = 70
-paths = ["src"]
-exclude = ["scripts/operations/clean_workspace.py"]
+min_confidence = 60
+paths = ["src", "scripts/operations", "../run.py"]
 
 [tool.interrogate]
 ignore-init-method = false

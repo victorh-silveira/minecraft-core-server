@@ -137,10 +137,7 @@ cmd_validate() {
   local tf
   tf="$(terraform_bin)"
   echo ">>> terraform validate"
-  (cd infra/terraform/live/prod && "${tf}" init -backend=false -input=false && "${tf}" validate)
-  if git rev-parse --is-inside-work-tree &>/dev/null; then
-    git checkout -- infra/terraform/live/prod/.terraform.lock.hcl 2>/dev/null || true
-  fi
+  (cd infra/terraform/live/prod && "${tf}" init -lockfile=readonly -backend=false -input=false && "${tf}" validate)
 }
 
 cmd_test() {
@@ -161,10 +158,7 @@ cmd_build() {
   local tf
   tf="$(terraform_bin)"
   echo ">>> terraform init (build providers)"
-  (cd infra/terraform/live/prod && "${tf}" init -backend=false -input=false)
-  if git rev-parse --is-inside-work-tree &>/dev/null; then
-    git checkout -- infra/terraform/live/prod/.terraform.lock.hcl 2>/dev/null || true
-  fi
+  (cd infra/terraform/live/prod && "${tf}" init -lockfile=readonly -backend=false -input=false)
   echo "[OK] terraform init"
 }
 

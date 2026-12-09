@@ -211,16 +211,8 @@ cmd_build() {
     exit 1
   fi
   synthetic_env
-  if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
-    docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" build
-    return
-  fi
-  if docker compose build --help 2>&1 | grep -qi "dry-run"; then
-    docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" build --dry-run
-    echo "[OK] docker compose build --dry-run"
-    return
-  fi
-  echo "[OK] compose sem --dry-run; imagem completa so no CI"
+  docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" build
+
 }
 
 main() {

@@ -67,7 +67,15 @@ LABEL org.opencontainers.image.source="https://github.com/victorh-silveira/minec
 
 USER 0
 
-RUN rm -f /usr/local/bin/gosu /usr/local/bin/restify
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        dbus=1.14.10-4ubuntu4.2 \
+        libdbus-1-3=1.14.10-4ubuntu4.2 \
+        libc-bin=2.39-0ubuntu8.13 \
+        libc6=2.39-0ubuntu8.13 \
+        locales=2.39-0ubuntu8.13 \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /usr/local/bin/gosu /usr/local/bin/restify
 
 COPY --from=security-builder --chmod=0755 /out/rcon-cli /usr/local/bin/rcon-cli
 COPY --from=security-builder --chmod=0755 /out/mc-monitor /usr/local/bin/mc-monitor
