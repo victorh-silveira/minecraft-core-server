@@ -19,7 +19,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: ~/.npm
-        key: npm-release-${{ runner.os }}-${{ hashFiles('linters/releaserc.mjs') }}
+        key: npm-release-${{ runner.os }}-${{ hashFiles('linters/releaserc.json') }}
         restore-keys: |
           npm-release-${{ runner.os }}-
 
@@ -43,4 +43,4 @@ runs:
       run: |
         git config user.name "github-actions[bot]"
         git config user.email "github-actions[bot]@users.noreply.github.com"
-        npx --no-install semantic-release --extends ./linters/releaserc.mjs
+        npx --no-install semantic-release --extends ./linters/releaserc.json
