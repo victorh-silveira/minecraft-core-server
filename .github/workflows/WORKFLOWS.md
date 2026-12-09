@@ -46,9 +46,9 @@ flowchart LR
 
 | Workflow | Gatilho | Uso |
 |----------|---------|-----|
-| [ci.yml](workflows/ci.yml) | push/PR `main`, manual | CI por tecnologia; CD no push `main` |
-| [cd.yml](workflows/cd.yml) | release externa, manual | Re-deploy sob demanda |
-| [destroy.yml](workflows/destroy.yml) | manual | Remocao controlada |
+| [ci.yml](ci.yml) | push/PR `main`, manual | CI por tecnologia; CD no push `main` |
+| [cd.yml](cd.yml) | release externa, manual | Re-deploy sob demanda |
+| [destroy.yml](destroy.yml) | manual | Remocao controlada |
 
 ## Composite actions
 
@@ -94,4 +94,4 @@ flowchart LR
 
 Somente jobs CI por area (sem CD).
 
-Documentacao: [docs/devops.md](../docs/devops.md), [docs/engineering-python.md](../docs/engineering-python.md), [docs/azure.md](../docs/azure.md).
+Documentacao: [docs/devops.md](../../docs/devops.md), [docs/engineering-python.md](../../docs/engineering-python.md), [docs/azure.md](../../docs/azure.md).

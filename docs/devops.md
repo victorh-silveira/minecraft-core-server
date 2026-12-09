@@ -98,7 +98,7 @@ Detalhe da barra senior: [engineering-senior-bar.md](engineering-senior-bar.md).
 
 ## Release semantica
 
-[`linters/releaserc.mjs`](../linters/releaserc.mjs) — gera `docs/CHANGELOG.md` e tag Git na branch `main`.
+[`linters/releaserc.mjs`](../linters/releaserc.json) — gera `docs/CHANGELOG.md` e tag Git na branch `main`.
 
 ## CI/CD
 
