@@ -1,14 +1,14 @@
-# Servidor Minecraft - Release {VERSION}
+# Servidor Minecraft — Release {VERSION}
 
-Nova versao do servidor **Minecraft Forge** (Docker Compose e manifesto sem mods instalados).
+Nova versao do servidor **Minecraft Forge** (Docker Compose, Kubernetes e Terraform).
 
 ### Detalhes
 - **Versao:** `{VERSION}`
 - **Data:** `{DATE}`
-- **Stack:** Forge, itzg/minecraft-server, sincronizacao Python por manifesto
+- **Stack:** Forge, itzg/minecraft-server, Azure AKS, sincronizacao Python por manifesto
 
 ### Historico
 {CHANGELOG}
 
 ---
-Release automatica (release semantica).
+Release automatica (semantic-release).
