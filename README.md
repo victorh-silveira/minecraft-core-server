@@ -129,7 +129,7 @@ kubectl -n minecraft-server-prod get svc mc-server-game \
 | [docs/operations.md](docs/operations.md) | Operacao, backup, troubleshooting |
 | [docs/configuration.md](docs/configuration.md) | `.env`, mods, server.properties |
 | [docs/access-and-hostname.md](docs/access-and-hostname.md) | Whitelist, hostname, NSG |
-| [.github/WORKFLOWS.md](.github/WORKFLOWS.md) | Workflows e secrets |
+| [.github/workflows/WORKFLOWS.md](.github/workflows/WORKFLOWS.md) | Workflows e secrets |
 
 Historico de versoes: [docs/CHANGELOG.md](docs/CHANGELOG.md) (gerado por release semantica).
 

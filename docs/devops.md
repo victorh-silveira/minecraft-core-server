@@ -102,7 +102,7 @@ Detalhe da barra senior: [engineering-senior-bar.md](engineering-senior-bar.md).
 
 ## CI/CD
 
-Detalhe de secrets: [.github/WORKFLOWS.md](../.github/WORKFLOWS.md).
+Detalhe de secrets: [.github/workflows/WORKFLOWS.md](../.github/workflows/WORKFLOWS.md).
 
 ### CI/CD — `ci.yml`
 
