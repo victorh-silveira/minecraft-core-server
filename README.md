@@ -2,7 +2,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/victorh-silveira/minecraft-core-server/ci.yml?branch=main&label=CI&logo=github&style=for-the-badge)](https://github.com/victorh-silveira/minecraft-core-server/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/victorh-silveira/minecraft-core-server?color=blue&logo=github&style=for-the-badge)](https://github.com/victorh-silveira/minecraft-core-server/releases/latest)
-[![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](app/pyproject.toml)
+[![Python 3.13+](https://img.shields.io/badge/python-3.13.18-3776AB?logo=python&logoColor=white&style=for-the-badge)](app/pyproject.toml)
 [![Minecraft Forge](https://img.shields.io/badge/minecraft-Forge%2026.3-62B47A?logo=minecraft&logoColor=white&style=for-the-badge)](docs/architecture.md)
 [![Forge 66.0.6](https://img.shields.io/badge/forge-66.0.6-E04E14?style=for-the-badge)](https://files.minecraftforge.net/net/minecraftforge/forge/)
 [![Java 25](https://img.shields.io/badge/java-25-ED8B00?logo=openjdk&logoColor=white&style=for-the-badge)](infra/docker/Dockerfile)

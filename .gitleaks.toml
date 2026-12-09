@@ -1,0 +1,4 @@
+title = "minecraft-core-server - Gitleaks"
+
+[extend]
+useDefault = true

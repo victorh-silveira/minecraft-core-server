@@ -16,7 +16,6 @@ REQUIREMENTS = APP_ROOT / "requirements.txt"
 SRC_ROOT = APP_ROOT / "src"
 LINT_TARGETS = ["app/src", "app/tests", "app/scripts", "run.py"]
 MYPY_TARGETS = ["src", "tests"]
-VULTURE_TARGETS = ["app/src", "app/scripts/operations", "run.py"]
 BANDIT_TARGETS = ["app/src", "app/scripts"]
 FORBIDDEN_IMPORTS = {
     "domain": {"application", "infrastructure", "presentation"},
@@ -85,12 +84,9 @@ def stage_structure(max_lines: int = 300) -> None:
 
 def stage_lint() -> None:
     """Executa Ruff, Vulture, Pylint e verificacao estrutural em modo crash-first."""
-    fix_cmd = [sys.executable, "-m", "ruff", "check", "--fix", *LINT_TARGETS]
-    print(f"\n>>> Executando: Ruff Check (correcao automatica)\nComando: {' '.join(fix_cmd)}")
-    subprocess.run(fix_cmd, check=True, text=True, cwd=REPO_ROOT)
     run_tool("ruff", ["check", *LINT_TARGETS], "Ruff Check", cwd=REPO_ROOT)
-    run_tool("ruff", ["format", *LINT_TARGETS], "Ruff Format", cwd=REPO_ROOT)
-    run_tool("vulture", VULTURE_TARGETS, "Vulture - codigo morto", cwd=REPO_ROOT)
+    run_tool("ruff", ["format", "--check", *LINT_TARGETS], "Ruff Format", cwd=REPO_ROOT)
+    run_tool("vulture", [], "Vulture - codigo morto", cwd=APP_ROOT)
     run_tool(
         "pylint",
         [
@@ -152,14 +148,15 @@ def stage_security() -> None:
         cwd=REPO_ROOT,
     )
     gitleaks = shutil.which("gitleaks")
-    if gitleaks is not None:
-        print(f"\n>>> Executando: Gitleaks\nComando: {gitleaks} detect --source . --verbose --redact")
-        subprocess.run(
-            [gitleaks, "detect", "--source", ".", "--verbose", "--redact"],
-            check=True,
-            text=True,
-            cwd=REPO_ROOT,
-        )
+    if gitleaks is None:
+        raise FileNotFoundError("Gitleaks obrigatório no PATH")
+    print(f"\n>>> Executando: Gitleaks\nComando: {gitleaks} detect --source . --verbose --redact")
+    subprocess.run(
+        [gitleaks, "detect", "--source", ".", "--verbose", "--redact", "--config", str(REPO_ROOT / ".gitleaks.toml")],
+        check=True,
+        text=True,
+        cwd=REPO_ROOT,
+    )
 
 
 def stage_build() -> None:

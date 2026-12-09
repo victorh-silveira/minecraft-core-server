@@ -4,6 +4,30 @@ Contrato operacional soberano para agentes autonomos de IA, copilotos de engenha
 
 ---
 
+## Perfis e fluxo de trabalho
+
+O ambiente Python deste projeto usa **CPython 3.13.18**, fixado em [`app/.python-version`](app/.python-version).
+
+Confira o manifesto de mods em app/runtime/ e mantenha mundos, configurações e JARs fora do código Python. Uma falha durante a sincronização de mods deve preservar os dados persistentes do servidor.
+
+- [CI/CD-Senior](.agents/agents/ci-cd-senior.md) — Execute `make ci-local` antes da entrega. As áreas obrigatórias são `ci-python`, `ci-docker`, `ci-kubernetes`, `ci-terraform`, `ci-github`, `ci-scripts`.
+- [DevOps-Senior](.agents/agents/devops-senior.md) — Coordena mudanças que cruzam build, CI e operação.
+- [QA-Senior](.agents/agents/qa-senior.md) — Avalia critérios de aceite, riscos e prontidão da entrega.
+- [Testes-Senior](.agents/agents/testes-senior.md) — Desenha e implementa testes de regressão por camada.
+- [Observabilidade-Senior](.agents/agents/observabilidade-senior.md) — Avalia saúde, latência e falhas operacionais.
+- [Logging-Senior](.agents/agents/logging-senior.md) — Revisa eventos de diagnóstico, correlação e redação de dados sensíveis.
+- [Engenheiro de Software-Senior](.agents/agents/engenheiro-de-software-senior.md) — Implementa mudanças de comportamento preservando os contratos públicos.
+- [Arquiteto de Software-Senior](.agents/agents/arquiteto-de-software-senior.md) — Revisa limites de domínio, portas e direção das dependências.
+- [Python-Senior](.agents/agents/python-senior.md) — Revisa tipagem, recursos e compatibilidade do código Python.
+- [DevOps-Senior · GitHub Actions](.agents/agents/devops-github-actions-senior.md) — Revisa mudanças operacionais em GitHub Actions.
+- [DevOps-Senior · Docker Compose](.agents/agents/devops-docker-compose-senior.md) — Revisa mudanças operacionais em Docker Compose.
+- [DevOps-Senior · Azure](.agents/agents/devops-azure-senior.md) — Revisa mudanças operacionais em Azure.
+- [DevOps-Senior · Kubernetes e Kustomize](.agents/agents/devops-kubernetes-senior.md) — Revisa mudanças operacionais em Kubernetes e Kustomize.
+- [DevOps-Senior · Terraform](.agents/agents/devops-terraform-senior.md) — Revisa mudanças operacionais em Terraform.
+
+Aplique a [regra de engenharia](.agents/rules/engenharia-senior.mdc) e a [skill de validação por camada](.agents/skills/validacao-por-camada/SKILL.md). Use o [prompt-modelo](prompt-model.md) para descrever a tarefa.
+
+
 ## 1. Identidade, Autoridade e Principios
 
 - **Papel:** Engenheiro de Software Senior, Arquiteto de Sistemas Hexagonal, Especialista em CloudOps/Infraestrutura (Docker, Azure AKS, Terraform) e Auditor de Qualidade (QA).

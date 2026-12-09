@@ -1,45 +1,41 @@
-# Documentacao tecnica
+# Documentação técnica do Minecraft Core Server
 
-Indice dos guias do projeto **Minecraft Server** (Forge, Docker, Azure AKS, Terraform, Kubernetes, aplicacao hexagonal).
+Servidor Forge em Docker e AKS. A aplicação Python sincroniza os mods pelo manifesto do servidor.
 
-## Por onde comecar
+## Por onde começar
 
-| Perfil | Documento |
-|--------|-----------|
-| Agentes / LLM | [AGENTS.md](../AGENTS.md) + [agent-coverage.md](agent-coverage.md) |
-| Barra senior (SW + Cloud Ops) | [engineering-senior-bar.md](engineering-senior-bar.md) |
-| Contrato de engenharia | [prompt-model.md](../prompt-model.md) |
-| Codigo Python (camadas) | [arquitetura.md](arquitetura.md) + [structure.md](structure.md) |
-| Visao da stack cloud | [architecture.md](architecture.md) |
-| Subir localmente | [infra-docker.md](infra-docker.md) + [configuration.md](configuration.md) |
-| Deploy na Azure | [azure.md](azure.md) |
-| Conectar jogadores / hostname | [access-and-hostname.md](access-and-hostname.md) |
-| Pipelines e qualidade | [engineering-python.md](engineering-python.md) + [devops.md](devops.md) |
-| Dia a dia e troubleshooting | [operations.md](operations.md) |
+- [README do projeto](../README.md)
+- [Arquitetura](arquitetura.md)
+- [Estrutura do repositório](structure.md)
+- [Convenções do repositório](repository-conventions.md)
+- [Scripts](../scripts/README.md) e [ferramentas](../tools/README.md)
 
-## Indice completo
+## Harness de IA
 
-| Documento | Descricao |
-|-----------|-----------|
-| [agent-coverage.md](agent-coverage.md) | Matriz doc + rule + skill para agentes |
-| [engineering-senior-bar.md](engineering-senior-bar.md) | Barra senior Software + Cloud Ops |
-| [llm-engineering-doctrine.md](llm-engineering-doctrine.md) | Doutrina: LLM copiloto, invariantes |
-| [engineering-surface-sync.md](engineering-surface-sync.md) | Checklist de fechamento de mudanca |
-| [engineering-repo-hygiene.md](engineering-repo-hygiene.md) | Remocao segura de codigo morto |
-| [engineering-python-deps.md](engineering-python-deps.md) | SSOT de requirements / pyproject |
-| [arquitetura.md](arquitetura.md) | Camadas, ports, fluxo do sync, config |
-| [structure.md](structure.md) | Arvore e regras de dependencia |
-| [engineering-python.md](engineering-python.md) | Qualidade, testes, entrypoints |
-| [engineering-logging.md](engineering-logging.md) | Eventos e anti-poluicao |
-| [infra-docker.md](infra-docker.md) | Compose e volumes `app/runtime/` |
-| [architecture.md](architecture.md) | Stack Azure + AKS + Minecraft, volumes, fluxos |
-| [annotations.md](annotations.md) | Catalogo completo `minecraft-server.io/*` e diagramas |
-| [azure.md](azure.md) | Terraform, AKS, GHCR, custos, destroy |
-| [devops.md](devops.md) | Dockerfile, Compose, Makefile, CI/CD, principios, roadmap |
-| [operations.md](operations.md) | Checklists, backup manual, RCON, annotations, troubleshooting |
-| [configuration.md](configuration.md) | `infra/docker/.env`, `server.properties`, manifesto de mods |
-| [access-and-hostname.md](access-and-hostname.md) | Whitelist, online-mode, DNS Azure, DuckDNS, NSG |
-| [CHANGELOG.md](CHANGELOG.md) | Historico de versoes (nao editar manualmente) |
+- [Contrato do projeto](../AGENTS.md)
+- [Prompt-modelo compartilhado](../prompt-model.md)
+- [Cobertura de agentes e gates de CI](agent-coverage.md)
+
+## Engenharia e qualidade
+
+- [Critérios de engenharia sênior](engineering-senior-bar.md)
+- [Engenharia Python](engineering-python.md)
+- [Dependências Python](engineering-python-deps.md)
+- [Manutenção do repositório](engineering-repo-hygiene.md)
+- [Sincronização de código, contratos e documentação](engineering-surface-sync.md)
+- [Logging](engineering-logging.md)
+- [Diretrizes para agentes de IA](llm-engineering-doctrine.md)
+
+## Operação e infraestrutura
+
+- [Arquitetura da stack Azure e AKS](architecture.md)
+- [Ambiente Docker](infra-docker.md)
+- [Configuração do servidor](configuration.md)
+- [Operação na Azure](azure.md)
+- [Anotações Kubernetes](annotations.md)
+- [Acesso, DNS e hostname](access-and-hostname.md)
+- [CI/CD e infraestrutura](devops.md)
+- [Operação e diagnóstico](operations.md)
 
 ## Recursos Azure (producao)
 
@@ -85,4 +81,6 @@ Metadados operacionais: annotations `minecraft-server.io/*` — [annotations.md]
 | `.agents/agents/` | Subagentes senior (`mcs-senior-*.md`) |
 | `.agents/mcp.json` | Configuracao canonica de MCP servers |
 
-Entrada do repositorio: [README.md](../README.md).
+## Histórico
+
+- [Changelog](CHANGELOG.md)

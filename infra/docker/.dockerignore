@@ -1,80 +1,46 @@
-# ---- CONTROLE DE VERSAO E METADADOS ----
+# Metadados e ferramentas locais
 .git
 .gitattributes
 .gitignore
-
-# ---- AMBIENTES VIRTUAIS E SEGREDOS ----
-.env
-.env.*
-!.env.example
-.venv
-env
-venv
-
-# ---- FERRAMENTAS DE DESENVOLVIMENTO ----
-.cache
-.pre-commit
-.pre-commit-config.yaml
-.pytest_cache
-.ruff_cache
-.coverage
-htmlcov
-
-# ---- PYTHON: CACHES E ARTEFATOS DE BUILD ----
-__pycache__
-*$py.class
-*.egg-info
-*.py[cod]
-build
-dist
-
-# ---- LOGS ----
-*.log
-logs
-
-# ---- NODE / NPM / HUSKY (ARTEFATOS LOCAIS) ----
-.husky
-node_modules
-npm-debug.log*
-package-lock.json
-package.json
-yarn-debug.log*
-yarn-error.log*
-
-# ---- IA E HARNESS DE AGENTES (GENERICO/MCP) ----
-.agent
+.github
 .agents
+.agent
 .antigravity
 .cursor
 .gemini
-
-# ---- IDEs E SISTEMA OPERACIONAL ----
-*.swp
-*.swo
-.DS_Store
 .idea
 .vscode
-desktop.ini
-Thumbs.db
+**/.DS_Store
+**/Thumbs.db
 
-# ---- DOCUMENTACAO E AUTOMACAO LOCAL ----
-*.md
-Makefile
-tools
-tests
-scripts
-requirements.txt
-requirements-dev.txt
-pyproject.toml
-.python-version
+# Segredos e ambientes
+**/.env
+**/.env.*
+**/.venv
+**/.venv-*
+**/venv
+**/env
 
-# ---- DOCKER: ARQUIVOS DE ORQUESTRACAO (NAO ENVIAR AO BUILD CONTEXT) ----
-docker-compose.yml
-docker-compose.*.yml
-Dockerfile
-.dockerignore
+# Caches, logs e artefatos
+**/__pycache__
+**/*.py[cod]
+**/*$py.class
+**/*.egg-info
+**/.cache
+**/.pre-commit
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/.hypothesis
+**/.coverage
+**/.coverage.*
+**/htmlcov
+**/node_modules
+**/build
+**/dist
+**/*.log
 
-# ---- SERVIDOR MINECRAFT: DADOS PERSISTENTES E BINARIOS ----
+# Contexto do projeto
 runtime/world
 runtime/logs
 runtime/database
