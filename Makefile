@@ -20,8 +20,7 @@ QUALITY_GATE_TARGETS := \
 	gate-kubernetes-lint gate-kubernetes-validate gate-kubernetes-security gate-kubernetes-test gate-kubernetes-build \
 	gate-terraform-lint gate-terraform-validate gate-terraform-security gate-terraform-test gate-terraform-build \
 	gate-github-lint gate-github-validate gate-github-security gate-github-test gate-github-build \
-	gate-scripts-lint gate-scripts-validate gate-scripts-security gate-scripts-test gate-scripts-build \
-	gate-workflows-lint
+	gate-scripts-lint gate-scripts-validate gate-scripts-security gate-scripts-test gate-scripts-build
 
 COMPOSE_FILE := infra/docker/docker-compose.yml
 ENV_FILE := infra/docker/.env
@@ -52,7 +51,7 @@ RESET  := \033[0m
         docker-env-check docker-sync-mods docker-build docker-up docker-down docker-restart \
         docker-logs docker-ps docker-shell docker-sh docker-clean docker-rebuild docker-smoke docker-test \
         k8s-deploy k8s-apply k8s-annotate k8s-test \
-        ci-local ci-quality ci-commitlint ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts ci-workflows $(QUALITY_GATE_TARGETS)
+        ci-local ci-quality ci-commitlint ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts $(QUALITY_GATE_TARGETS)
 
 help:
 	@printf '$(BLUE)========================================================================$(RESET)\n'
@@ -275,11 +274,6 @@ ci-scripts:
 		$(MAKE) --no-print-directory "$$gate"; \
 	done
 
-ci-workflows:
-	+@set -e; for gate in gate-workflows-lint; do \
-		$(MAKE) --no-print-directory "$$gate"; \
-	done
-
 gate-python-lint: quality-python-version
 	$(CI_WORKSPACE) --area python --stage lint
 
@@ -371,7 +365,5 @@ gate-scripts-test:
 gate-scripts-build:
 	$(CI_WORKSPACE) --area scripts --stage build
 
-gate-workflows-lint: gate-github-lint
-
-ci-local: ci-commitlint ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts ci-workflows
-ci-quality: ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts ci-workflows
+ci-local: ci-commitlint ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts
+ci-quality: ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts
