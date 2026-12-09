@@ -217,6 +217,21 @@ QUALITY_GATE_TARGETS := gate-python-lint gate-python-security gate-python-test g
 QUALITY_CLEAN_AREA := all
 include linters/quality.mk
 
+COMMITLINT = npx --yes -p @commitlint/cli -p @commitlint/config-conventional commitlint --config linters/commitlint.config.mjs
+
+ci-commitlint:
+	@set -eo pipefail; if [[ "$$COMMITLINT_PR_TITLE" == 1 ]]; then \
+		IFS= read -r title; \
+		message=$$(mktemp .commitlint-pr-XXXXXX); \
+		trap 'rm -f -- "$$message"' EXIT; \
+		printf '%s\n\n%s\n' "$$title" "Validação do assunto do pull request." > "$$message"; \
+		$(COMMITLINT) --edit "$$message"; \
+	elif [[ -n "$$COMMIT_BASE" ]]; then \
+		$(COMMITLINT) --from "$$COMMIT_BASE" --to HEAD --verbose; \
+	else \
+		$(COMMITLINT) --last --verbose; \
+	fi
+
 ci-python: quality-parity
 	+@set -e; for gate in gate-python-lint gate-python-security gate-python-test gate-python-validate gate-python-build; do \
 		$(MAKE) --no-print-directory "$$gate"; \
@@ -338,6 +353,6 @@ gate-scripts-validate:
 gate-scripts-build:
 	$(CI_WORKSPACE) --area scripts --stage build
 
-.PHONY: ci-local ci-quality ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts $(QUALITY_GATE_TARGETS)
-ci-local: ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts
+.PHONY: ci-local ci-quality ci-commitlint ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts $(QUALITY_GATE_TARGETS)
+ci-local: ci-commitlint ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts
 ci-quality: ci-python ci-docker ci-kubernetes ci-terraform ci-github ci-scripts

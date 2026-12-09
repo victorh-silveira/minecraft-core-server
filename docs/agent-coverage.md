@@ -68,3 +68,5 @@ O hook de pre-commit executa `make ci-quality` em todo commit. O hook de commit-
 ## Verificação entre repositórios
 
 Na raiz do Minecraft, execute `python3 linters/verificar_harness_compartilhado.py` para comparar os arquivos comuns nos cinco checkouts irmãos. O script usa as cópias versionáveis deste repositório como referência e retorna falha quando encontra arquivos ausentes ou diferentes. Use `--workspace` se os checkouts estiverem em outro diretório.
+
+O CI valida os commits e o título do PR com a configuração de Commitlint do repositório. Editar o título dispara uma nova verificação. O título precisa atender às regras de assunto, tipo e escopo. O corpo continua sujeito às regras próprias dos commits.

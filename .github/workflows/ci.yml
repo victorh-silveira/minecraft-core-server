@@ -9,6 +9,7 @@ on:
 
   pull_request:
     branches: [main]
+    types: [opened, reopened, synchronize, edited]
 
   workflow_dispatch:
     inputs:
@@ -29,6 +30,31 @@ permissions:
   contents: read
 
 jobs:
+  commitlint:
+    name: CI - Commitlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Obter codigo fonte
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Commitlint | Commits
+        shell: bash
+        env:
+          COMMIT_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+        run: make ci-commitlint
+      - name: Commitlint | Título do PR
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | make ci-commitlint COMMITLINT_PR_TITLE=1
+
   python:
     name: CI - Python
     runs-on: ubuntu-latest
@@ -295,7 +321,7 @@ jobs:
 
   release:
     name: CI - Release
-    needs: [python, docker, kubernetes, terraform, github, scripts, deploy-infra]
+    needs: [commitlint, python, docker, kubernetes, terraform, github, scripts, deploy-infra]
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
