@@ -2,3 +2,11 @@ title = "minecraft-core-server - Gitleaks"
 
 [extend]
 useDefault = true
+
+[allowlist]
+description = "Exceções locais mantidas para exemplos, fixtures ou artefatos"
+paths = [
+    '''infra/kubernetes/base/secret-rcon\.yaml\.example$''',
+    '''infra/terraform/live/prod/terraform\.tfvars\.example$''',
+    '''app/tests/.*''',
+]
