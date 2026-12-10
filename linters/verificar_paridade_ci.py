@@ -49,7 +49,7 @@ def main() -> None:
     locais = set(linha.split()[1:])
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
     jobs = workflow["jobs"]
-    obrigatorios = {f"ci-{job}" for job in jobs["release"]["needs"] if not job.startswith("deploy-")}
+    obrigatorios = {f"ci-{job}" for job in jobs["release"]["needs"] if not job.startswith("deploy-") and job != "skip-cd"}
     if locais != obrigatorios:
         raise SystemExit(f"Gates divergentes entre ci-local e release: {sorted(locais ^ obrigatorios)}")
     qualidade = next(linha for linha in makefile.splitlines() if linha.startswith("ci-quality:"))

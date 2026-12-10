@@ -88,18 +88,8 @@ jobs:
             chmod +x "$HOME/.local/bin/gitleaks"
           fi
 
-      - name: Python | Parity
-        run: make quality-parity CI_PYTHON=python
-      - name: Python | Lint
-        run: make gate-python-lint CI_PYTHON=python
-      - name: Python | Validate
-        run: make gate-python-validate CI_PYTHON=python
-      - name: Python | Security
-        run: make gate-python-security CI_PYTHON=python
-      - name: Python | Test
-        run: make gate-python-test CI_PYTHON=python
-      - name: Python | Build
-        run: make gate-python-build CI_PYTHON=python
+      - name: Gates locais de python
+        run: make ci-python CI_PYTHON=python
   docker:
     name: CI - Docker
     runs-on: ubuntu-latest
@@ -144,16 +134,8 @@ jobs:
           restore-keys: |
             trivy-cache-${{ runner.os }}-
 
-      - name: Docker | Lint
-        run: make gate-docker-lint CI_PYTHON=python
-      - name: Docker | Validate
-        run: make gate-docker-validate CI_PYTHON=python
-      - name: Docker | Security
-        run: make gate-docker-security CI_PYTHON=python
-      - name: Docker | Test
-        run: make gate-docker-test CI_PYTHON=python
-      - name: Docker | Build
-        run: make gate-docker-build CI_PYTHON=python
+      - name: Gates locais de docker
+        run: make ci-docker CI_PYTHON=python
   kubernetes:
     name: CI - Kubernetes
     runs-on: ubuntu-latest
@@ -182,16 +164,8 @@ jobs:
           restore-keys: |
             trivy-cache-${{ runner.os }}-
 
-      - name: Kubernetes | Lint
-        run: make gate-kubernetes-lint CI_PYTHON=python
-      - name: Kubernetes | Validate
-        run: make gate-kubernetes-validate CI_PYTHON=python
-      - name: Kubernetes | Security
-        run: make gate-kubernetes-security CI_PYTHON=python
-      - name: Kubernetes | Test
-        run: make gate-kubernetes-test CI_PYTHON=python
-      - name: Kubernetes | Build
-        run: make gate-kubernetes-build CI_PYTHON=python
+      - name: Gates locais de kubernetes
+        run: make ci-kubernetes CI_PYTHON=python
   terraform:
     name: CI - Terraform
     runs-on: ubuntu-latest
@@ -246,16 +220,8 @@ jobs:
             chmod +x "$HOME/.local/bin/tfsec"
           fi
 
-      - name: Terraform | Lint
-        run: make gate-terraform-lint CI_PYTHON=python
-      - name: Terraform | Validate
-        run: make gate-terraform-validate CI_PYTHON=python
-      - name: Terraform | Security
-        run: make gate-terraform-security CI_PYTHON=python
-      - name: Terraform | Test
-        run: make gate-terraform-test CI_PYTHON=python
-      - name: Terraform | Build
-        run: make gate-terraform-build CI_PYTHON=python
+      - name: Gates locais de terraform
+        run: make ci-terraform CI_PYTHON=python
   github:
     name: CI - Workflows
     runs-on: ubuntu-latest
@@ -271,16 +237,8 @@ jobs:
           dev: "false"
           yaml: "true"
 
-      - name: GitHub | Lint
-        run: make gate-github-lint CI_PYTHON=python
-      - name: GitHub | Validate
-        run: make gate-github-validate CI_PYTHON=python
-      - name: GitHub | Security
-        run: make gate-github-security CI_PYTHON=python
-      - name: GitHub | Test
-        run: make gate-github-test CI_PYTHON=python
-      - name: GitHub | Build
-        run: make gate-github-build CI_PYTHON=python
+      - name: Gates locais de github
+        run: make ci-github CI_PYTHON=python
   scripts:
     name: CI - Scripts
     runs-on: ubuntu-latest
@@ -295,16 +253,8 @@ jobs:
         with:
           dev: "false"
 
-      - name: Scripts | Lint
-        run: make gate-scripts-lint CI_PYTHON=python
-      - name: Scripts | Validate
-        run: make gate-scripts-validate CI_PYTHON=python
-      - name: Scripts | Security
-        run: make gate-scripts-security CI_PYTHON=python
-      - name: Scripts | Test
-        run: make gate-scripts-test CI_PYTHON=python
-      - name: Scripts | Build
-        run: make gate-scripts-build CI_PYTHON=python
+      - name: Gates locais de scripts
+        run: make ci-scripts CI_PYTHON=python
   skip-cd:
     name: CI - Skip CD Check
     runs-on: ubuntu-latest

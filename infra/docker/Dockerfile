@@ -30,15 +30,20 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     && CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build -trimpath -ldflags="-s -w" -o /out/mc-monitor .
 
 RUN mkdir -p /out/jars \
-    && wget -q -O /out/jars/micrometer-core-1.16.5.jar https://repo.maven.apache.org/maven2/io/micrometer/micrometer-core/1.16.6/micrometer-core-1.16.6.jar \
-    && wget -q -O /out/jars/micrometer-observation-1.16.5.jar https://repo.maven.apache.org/maven2/io/micrometer/micrometer-observation/1.16.6/micrometer-observation-1.16.6.jar \
-    && wget -q -O /out/jars/micrometer-commons-1.16.5.jar https://repo.maven.apache.org/maven2/io/micrometer/micrometer-commons/1.16.6/micrometer-commons-1.16.6.jar \
-    && wget -q -O /out/jars/bcprov-jdk18on-1.84.jar https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.85/bcprov-jdk18on-1.85.jar \
-    && wget -q -O /out/jars/scala-library-2.13.1.jar https://repo.maven.apache.org/maven2/org/scala-lang/scala-library/2.13.9/scala-library-2.13.9.jar \
-    && wget -q -O /out/jars/jackson-core-3.1.3.jar https://repo.maven.apache.org/maven2/tools/jackson/core/jackson-core/3.1.7/jackson-core-3.1.7.jar \
-    && wget -q -O /out/jars/jackson-databind-3.1.3.jar https://repo.maven.apache.org/maven2/tools/jackson/core/jackson-databind/3.1.7/jackson-databind-3.1.7.jar \
-    && wget -q -O /out/jars/jackson-core-2.22.2.jar https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.22.3/jackson-core-2.22.3.jar \
-    && wget -q -O /out/jars/jackson-databind-2.22.2.jar https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.22.3/jackson-databind-2.22.3.jar \
+    && fetch_jar() { \
+         dest="$1"; path="$2"; \
+         wget -q -U "Mozilla/5.0" -O "$dest" "https://repo.maven.apache.org/maven2/$path" \
+         || { sleep 2; wget -q -U "Mozilla/5.0" -O "$dest" "https://maven-central.storage-download.googleapis.com/maven2/$path"; }; \
+       } \
+    && fetch_jar /out/jars/micrometer-core-1.16.5.jar io/micrometer/micrometer-core/1.16.6/micrometer-core-1.16.6.jar \
+    && fetch_jar /out/jars/micrometer-observation-1.16.5.jar io/micrometer/micrometer-observation/1.16.6/micrometer-observation-1.16.6.jar \
+    && fetch_jar /out/jars/micrometer-commons-1.16.5.jar io/micrometer/micrometer-commons/1.16.6/micrometer-commons-1.16.6.jar \
+    && fetch_jar /out/jars/bcprov-jdk18on-1.84.jar org/bouncycastle/bcprov-jdk18on/1.85/bcprov-jdk18on-1.85.jar \
+    && fetch_jar /out/jars/scala-library-2.13.1.jar org/scala-lang/scala-library/2.13.9/scala-library-2.13.9.jar \
+    && fetch_jar /out/jars/jackson-core-3.1.3.jar tools/jackson/core/jackson-core/3.1.7/jackson-core-3.1.7.jar \
+    && fetch_jar /out/jars/jackson-databind-3.1.3.jar tools/jackson/core/jackson-databind/3.1.7/jackson-databind-3.1.7.jar \
+    && fetch_jar /out/jars/jackson-core-2.22.2.jar com/fasterxml/jackson/core/jackson-core/2.22.3/jackson-core-2.22.3.jar \
+    && fetch_jar /out/jars/jackson-databind-2.22.2.jar com/fasterxml/jackson/core/jackson-databind/2.22.3/jackson-databind-2.22.3.jar \
     && echo "1957ef2deaffbc1fb98cebfd0f5b3109ecf19c994d7e5378598c20747ba8d68b  /out/jars/micrometer-core-1.16.5.jar" | sha256sum -c - \
     && echo "4c0826d5e7c8522a8e111470b4e77f77b0a10f520eb5502ddd143fdbcedb2340  /out/jars/micrometer-observation-1.16.5.jar" | sha256sum -c - \
     && echo "45aff76226830db257f4bc39a5bcff83d633e572fee9dc4e45cfa12af9a0a49a  /out/jars/micrometer-commons-1.16.5.jar" | sha256sum -c - \
