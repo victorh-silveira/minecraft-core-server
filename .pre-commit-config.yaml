@@ -7,13 +7,216 @@ default_language_version:
 repos:
   - repo: local
     hooks:
-      - id: quality
-        name: Gates de qualidade do CI
-        entry: make ci-quality
+      - id: gate-python-lint
+        name: Python | Lint
+        entry: make gate-python-lint
         language: system
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
+      - id: gate-python-validate
+        name: Python | Validate
+        entry: make gate-python-validate
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: gate-python-security
+        name: Python | Security
+        entry: make gate-python-security
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-python-test
+        name: Python | Test
+        entry: make gate-python-test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-python-build
+        name: Python | Build
+        entry: make gate-python-build
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-docker-lint
+        name: Docker | Lint
+        entry: make gate-docker-lint
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: gate-docker-validate
+        name: Docker | Validate
+        entry: make gate-docker-validate
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: gate-docker-security
+        name: Docker | Security
+        entry: make gate-docker-security
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-docker-test
+        name: Docker | Test
+        entry: make gate-docker-test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-docker-build
+        name: Docker | Build
+        entry: make gate-docker-build
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-kubernetes-lint
+        name: Kubernetes | Lint
+        entry: make gate-kubernetes-lint
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: gate-kubernetes-validate
+        name: Kubernetes | Validate
+        entry: make gate-kubernetes-validate
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: gate-kubernetes-security
+        name: Kubernetes | Security
+        entry: make gate-kubernetes-security
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-kubernetes-test
+        name: Kubernetes | Test
+        entry: make gate-kubernetes-test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-kubernetes-build
+        name: Kubernetes | Build
+        entry: make gate-kubernetes-build
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-terraform-lint
+        name: Terraform | Lint
+        entry: make gate-terraform-lint
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: gate-terraform-validate
+        name: Terraform | Validate
+        entry: make gate-terraform-validate
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: gate-terraform-security
+        name: Terraform | Security
+        entry: make gate-terraform-security
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-terraform-test
+        name: Terraform | Test
+        entry: make gate-terraform-test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-terraform-build
+        name: Terraform | Build
+        entry: make gate-terraform-build
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-github-lint
+        name: GitHub | Lint
+        entry: make gate-github-lint
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: gate-github-validate
+        name: GitHub | Validate
+        entry: make gate-github-validate
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: gate-github-security
+        name: GitHub | Security
+        entry: make gate-github-security
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-github-test
+        name: GitHub | Test
+        entry: make gate-github-test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-github-build
+        name: GitHub | Build
+        entry: make gate-github-build
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-scripts-lint
+        name: Scripts | Lint
+        entry: make gate-scripts-lint
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: gate-scripts-validate
+        name: Scripts | Validate
+        entry: make gate-scripts-validate
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: gate-scripts-security
+        name: Scripts | Security
+        entry: make gate-scripts-security
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-scripts-test
+        name: Scripts | Test
+        entry: make gate-scripts-test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: gate-scripts-build
+        name: Scripts | Build
+        entry: make gate-scripts-build
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
 
       - id: commitlint
         name: Commitlint (Conventional Commits)

@@ -59,7 +59,7 @@ export default {
     "scope-enum": [
       2,
       "always",
-      ["all", "application", "config", "deps", "docker", "domain", "infra", "linters", "llm", "mods", "presentation", "release", "repo", "runtime", "scripts", "test", "tools"],
+      ["all", "api", "app", "config", "deps", "domain", "engine", "infra", "linters", "llm", "orchestrator", "pres", "release", "repo", "risk", "scripts", "test", "tools", "ws"],
     ],
     "type-case": [2, "always", "lower-case"],
     "type-empty": [2, "never"],
