@@ -34,4 +34,4 @@ Ponto de entrada canônico: [`AGENTS.md`](../AGENTS.md). Matriz de cobertura: [`
 
 ## 4. Fechamento de Ciclo
 
-Antes da finalizacao e persistencia de qualquer alteracao relevante no repositorio, e mandatorio executar a habilidade `mcs-surface-sync` e validar o checklist de [`engineering-surface-sync.md`](engineering-surface-sync.md).
+Antes da finalizacao e persistencia de qualquer alteracao relevante no repositorio, e mandatorio aplicar a regra `mcs-surface-sync.mdc` com `verification-before-completion` e validar o checklist de [`engineering-surface-sync.md`](engineering-surface-sync.md).

@@ -80,8 +80,12 @@ Rejeite imediatamente qualquer codigo que apresente:
 
 ## 6. Fontes Canonicas e Verificacao
 
-Antes de modificar arquivos em `app/src/**/*.py`, consulte `AGENTS.md`, `docs/arquitetura.md`, `.agents/rules/mcs-domain-pure.mdc` e `.agents/skills/mcs-hexagonal-tdd`. Execute obrigatoriamente no **WSL Linux**:
+Antes de modificar arquivos em `app/src/**/*.py`, consulte `AGENTS.md`, `docs/arquitetura.md`, `.agents/rules/mcs-domain-pure.mdc` e as skills globais `ddd-hexagonal-architect`, `test-driven-development`, `pytest-skill`. Execute obrigatoriamente no **WSL Linux**:
 
 - `make app-lint` (executa `gates_python.py`, Ruff, Vulture e Pylint verificando fronteiras de importacao e limite de 300 linhas)
 - `make app-validate` (executa Mypy `--strict` em todas as fontes Python)
 - `make app-test` (garante **100% de cobertura branch** nas quatro camadas)
+
+## Portas de saída e testes de fronteira
+
+Defina as portas de saída em `app/src/application/ports/` com `typing.Protocol` e injete-as no construtor dos casos de uso. Valide invariantes das entidades imutáveis no construtor, converta payloads externos em DTOs internos no adaptador e concentre a composição em `app/src/presentation/cli/main.py`. A matriz de dublês por camada está em `mcs-testing.mdc`.

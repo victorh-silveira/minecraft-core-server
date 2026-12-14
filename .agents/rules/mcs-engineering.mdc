@@ -85,3 +85,7 @@ Antes de concluir qualquer tarefa no repositorio, consulte `AGENTS.md`, `docs/en
 3. `make app-security`
 4. `make app-test`
 5. `make app-build`
+
+## Paridade do pre-commit
+
+Execute `make app-pre-commit-run` no WSL antes de gravar mudanças. Preserve os gates e os hooks ativos e use Ruff para corrigir estilo em arquivos afetados, sem supressões. Use `linters/commitlint.config.mjs` como fonte dos escopos e mantenha o cabeçalho em minúsculas, sem ponto final e separado do corpo por uma linha em branco.

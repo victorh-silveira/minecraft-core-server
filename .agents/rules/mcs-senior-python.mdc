@@ -76,3 +76,7 @@ Antes de escrever ou refatorar codigo Python, consulte `AGENTS.md`, `docs/engine
 3. `make app-security` (executa Bandit e Pip-audit)
 4. `make app-test` (garante **100% de cobertura branch** sobre todos os casos de `match/case`, pattern guards e `try/except`)
 5. `make app-build` e `python app/scripts/operations/clean_workspace.py --stage clean` antes do commit em **PT-BR**.
+
+## Resiliência do adaptador Modrinth
+
+Converta respostas externas no mapper `modrinth_mapper.py` antes de construir entidades. Defina timeouts explícitos e backoff exponencial no transporte e traduza falhas HTTP e de deserialização em exceções semânticas na fronteira de infraestrutura.

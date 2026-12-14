@@ -47,11 +47,9 @@ Fixar `sha256` no manifesto apos validar em ambiente de teste.
 
 ## Backup do mundo
 
-```powershell
-Compress-Archive -Path app\runtime\world -DestinationPath backup-world-$(Get-Date -Format yyyyMMdd-HHmm).zip
-```
+Com o servidor Compose ativo, use `rcon-cli` dentro do serviço `mc-server`. Execute `save-off` e `save-all flush`, capture `app/runtime/world/` e execute `save-on` imediatamente após a captura, inclusive se ela falhar. Faça as operações no WSL e mantenha a senha de RCON fora de comandos e logs.
 
-Restaurar: extrair para `app/runtime/world` com servidor **parado** (`make docker-down`).
+Para restaurar `app/runtime/world/`, pare o servidor com `make docker-down`, preserve as permissões de UID/GID dos arquivos e acompanhe os logs após reiniciar.
 
 ---
 
@@ -201,13 +199,25 @@ O CD e o pos-deploy executam `atualizar-annotations-k8s.sh` apos o rollout.
 
 Backup automatico via CronJob esta **desativado** no Free tier (sem `mc-world-backup`, sem blob `world-backups`). Ver [azure.md](azure.md) e [architecture.md](architecture.md).
 
-Backup manual (com pod em execucao):
+Para o backup manual, acesse o AKS com identidade federada OIDC/Entra ID. Com o pod em execução, capture o mundo pelo contêiner Forge. O comando executa `save-on` ao terminar, inclusive se falhar.
 
 ```bash
 POD=$(kubectl -n minecraft-server-prod get pod -l app.kubernetes.io/name=mc-server -o jsonpath='{.items[0].metadata.name}')
-kubectl -n minecraft-server-prod exec "$POD" -- tar czf /tmp/world-backup.tgz -C /data world
-kubectl -n minecraft-server-prod cp "${POD}:/tmp/world-backup.tgz" "./backup-world-$(date +%Y%m%d).tgz"
+kubectl -n minecraft-server-prod exec "$POD" -c mc-server -- sh -ec '
+  trap "rcon-cli save-on" EXIT
+  rcon-cli save-off
+  rcon-cli "save-all flush"
+  tar czf /tmp/world-backup.tgz -C /data world
+'
 ```
+
+Confirme a conclusão da captura e a reativação do salvamento antes de copiar o arquivo.
+
+```bash
+kubectl -n minecraft-server-prod cp -c mc-server "${POD}:/tmp/world-backup.tgz" "./backup-world-$(date +%Y%m%d).tgz"
+```
+
+Antes de restaurar `world/`, escale o StatefulSet `mc-server` a zero, valide o UID/GID do volume e acompanhe os logs ao restabelecer o serviço.
 
 Storage do state Terraform: `stminecraftserverprod001` (container `tfstate`).
 

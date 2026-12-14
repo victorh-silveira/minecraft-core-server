@@ -23,6 +23,6 @@ SSOT de dependencias deste monorepo.
 1. Justificar o uso (adapter, teste ou gate).
 2. Atualizar requirements + pyproject.
 3. Rodar `make app-security`.
-4. Se o fluxo do agente mudar, alinhar rule/skill `mcs-python-deps`.
+4. Se o fluxo do agente mudar, alinhar a regra `mcs-python-deps.mdc`.
 
-Skill: `mcs-python-deps`.
+Skills globais: `python-pro` e `zero-defect-quality-gate`.

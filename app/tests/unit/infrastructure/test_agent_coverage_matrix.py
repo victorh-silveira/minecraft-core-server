@@ -1,6 +1,7 @@
 """Testes de integridade da matriz de cobertura de agentes, regras e skills."""
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -71,23 +72,58 @@ def test_coverage_matrix_rules_match_filesystem() -> None:
     assert matrix_rules == filesystem_rules
 
 
-def test_coverage_matrix_skills_match_filesystem() -> None:
-    """Garante paridade entre skills listadas na matriz e diretorios em .agents/skills."""
+def _declared_global_skills(agents_path: Path) -> set[str]:
+    """Extrai os nomes declarados na seção de skills globais do contrato."""
+    _, heading, section = agents_path.read_text(encoding="utf-8").partition(
+        "\n## Skills Globais e Economia de Tokens\n",
+    )
+    assert heading, "Seção de skills globais ausente em AGENTS.md"
+    section = section.partition("\n## ")[0]
+    bullets = (line for line in section.splitlines() if line.startswith("- "))
+    return set(re.findall(r"`([a-z0-9]+(?:-[a-z0-9]+)*)`", "\n".join(bullets)))
+
+
+def test_coverage_matrix_skills_declared_globally() -> None:
+    """Confere se as skills da matriz constam no contrato global do repositório."""
     repo_root = _get_repo_root()
-    coverage_path = repo_root / "docs" / "agent-coverage.md"
-    rows = _parse_matrix_rows(coverage_path)
-    skills_dir = repo_root / ".agents" / "skills"
-    assert skills_dir.is_dir()
+    declared = _declared_global_skills(repo_root / "AGENTS.md")
+    rows = _parse_matrix_rows(repo_root / "docs" / "agent-coverage.md")
+    matrix_skills = {
+        skill for _, _, _, skill_col in rows for skill in re.findall(r"`([^`]+)`", skill_col) if skill != "—"
+    }
 
-    matrix_skills: set[str] = set()
-    for _, _, _, skill_col in rows:
-        skills = re.findall(r"`([^`]+)`", skill_col)
-        for skill in skills:
-            if skill != "—":
-                matrix_skills.add(skill)
+    assert matrix_skills
+    assert matrix_skills <= declared, f"Skills sem declaração em AGENTS.md: {sorted(matrix_skills - declared)}"
 
-    filesystem_skills = {path.parent.name for path in skills_dir.glob("*/SKILL.md")}
-    assert matrix_skills == filesystem_skills
+
+def test_global_skill_catalog_if_configured() -> None:
+    """Valida a instalação das skills declaradas quando o catálogo é indicado."""
+    configured = os.getenv("AGENT_GLOBAL_SKILLS_DIR")
+    if configured is None:
+        return
+
+    assert configured.strip(), "AGENT_GLOBAL_SKILLS_DIR está vazia"
+    catalog = Path(configured).expanduser()
+    assert catalog.is_dir(), f"Catálogo global inexistente: {catalog}"
+    declared = _declared_global_skills(_get_repo_root() / "AGENTS.md")
+    missing = sorted(skill for skill in declared if not (catalog / skill / "SKILL.md").is_file())
+    assert not missing, f"Skills ausentes do catálogo global {catalog}: {missing}"
+
+
+def test_local_skill_directory_contains_only_readme() -> None:
+    """Restringe .agents/skills ao aviso do catálogo global."""
+    skills_dir = _get_repo_root() / ".agents" / "skills"
+    assert not skills_dir.is_symlink()
+    entries = list(skills_dir.iterdir())
+    assert [entry.name for entry in entries] == ["README.md"]
+    assert entries[0].is_file()
+    assert not entries[0].is_symlink()
+
+
+def test_agent_entrypoints_match() -> None:
+    """Mantém o contrato de entrada idêntico para AGENTS e Gemini."""
+    repo_root = _get_repo_root()
+    assert (repo_root / "AGENTS.md").read_bytes() == (repo_root / "GEMINI.md").read_bytes()
 
 
 def test_coverage_matrix_subagents_exist() -> None:

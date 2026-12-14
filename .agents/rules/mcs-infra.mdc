@@ -69,10 +69,10 @@ Rejeite imediatamente qualquer alteracao em `infra/**` que apresente:
 
 ## 5. Fontes Canonicas e Protocolo de Execucao
 
-Antes de alterar qualquer arquivo em `infra/**`, consulte `AGENTS.md`, `docs/infra-docker.md`, `docs/operations.md`, `docs/azure.md` e `.agents/skills/mcs-infra-stack`. Ao concluir qualquer mudanca, execute e colete evidencias no **WSL Linux**:
+Antes de alterar qualquer arquivo em `infra/**`, consulte `AGENTS.md`, `docs/infra-docker.md`, `docs/operations.md`, `docs/azure.md` e as skills globais `docker-management`, `kubernetes-deployment`. Ao concluir qualquer mudanca, execute e colete evidencias no **WSL Linux**:
 
 1. `make app-lint` (Hadolint e verificacoes estruturais)
 2. `make app-validate` (Kubeconform e validacoes de schema)
 3. `make app-security` (Trivy e Tfsec)
 4. `terraform fmt -check`, TFLint e `terraform validate` (quando houver alteracao em `infra/terraform/`)
-5. Sincronize `docs/` e `AGENTS.md` conforme `mcs-surface-sync` e finalize com commit em **PT-BR** dentro do enum do `commitlint`.
+5. Sincronize `docs/` e `AGENTS.md` conforme `mcs-surface-sync.mdc` e finalize com commit em **PT-BR** dentro do enum do `commitlint`.

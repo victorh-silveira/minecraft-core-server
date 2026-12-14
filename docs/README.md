@@ -77,7 +77,7 @@ Metadados operacionais: annotations `minecraft-server.io/*` — [annotations.md]
 | `docs/` | Esta documentacao |
 | `linters/` | commitlint, tflint, tfsec, git-hooks |
 | `.agents/rules/` | Rules versionadas para agentes (`mcs-*.mdc`) |
-| `.agents/skills/` | Skills versionadas (`mcs-*/SKILL.md`) |
+| [Catálogo de skills](../AGENTS.md#skills-globais-e-economia-de-tokens) | Skills globais por área |
 | `.agents/agents/` | Subagentes senior (`mcs-senior-*.md`) |
 | `.agents/mcp.json` | Configuracao canonica de MCP servers |
 
