@@ -478,14 +478,13 @@ jobs:
 
   release:
     name: CI - Release
-    needs: [provenance, skip-cd, deploy-infra]
+    needs: [provenance, skip-cd]
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       !contains(github.event.head_commit.message, '[skip-cd]') &&
       !contains(github.event.head_commit.message, '[skip cd]') &&
       needs.provenance.result == 'success' &&
-      needs.deploy-infra.result == 'success' &&
       (github.event_name != 'workflow_dispatch' || github.event.inputs.skip_cd != 'true') &&
       needs.skip-cd.outputs.run_cd == 'true'
     runs-on: ubuntu-latest
