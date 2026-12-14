@@ -23,7 +23,7 @@ As regras locais são versionadas no harness em [`.agents/`](../.agents/). A se�
 | Higiene de Repositorio | [engineering-repo-hygiene.md](engineering-repo-hygiene.md) | `mcs-repo-hygiene.mdc` | `zero-defect-quality-gate` |
 | Fechamento e Superficie | [engineering-surface-sync.md](engineering-surface-sync.md) | `mcs-surface-sync.mdc` | `verification-before-completion` |
 | Contrato e Scaffold | [prompt-model.md](../prompt-model.md) | `mcs-engineering.mdc` | `verification-before-completion` |
-| Barra Senior (SW + Cloud Ops) | [engineering-senior-bar.md](engineering-senior-bar.md) | `mcs-senior-posture.mdc` + `mcs-senior-python.mdc` + `mcs-senior-docker.mdc` + `mcs-senior-cloud.mdc` + `mcs-senior-cicd.mdc` | `ddd-hexagonal-architect` + `python-pro` + `docker-management` + `kubernetes-deployment` + `terraform-aws-modules` + `github-actions-advanced` + `code-review` |
+| Barra Senior (SW + Cloud Ops) | [engineering-senior-bar.md](engineering-senior-bar.md) | `mcs-senior-posture.mdc` + `mcs-senior-python.mdc` + `mcs-senior-docker.mdc` + `mcs-senior-cloud.mdc` + `mcs-senior-cicd.mdc` | `ddd-hexagonal-architect` + `python-pro` + `docker-management` + `kubernetes-deployment` + `terraform-aws-modules` + `terraform-azure` + `github-actions-advanced` + `code-review` |
 
 ## 2. Mapeamento de Diretorios DDD ↔ Superficie
 

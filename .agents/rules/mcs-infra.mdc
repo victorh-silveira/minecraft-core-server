@@ -49,6 +49,7 @@ Nenhuma alteracao em `infra/**` pode ser considerada concluida se violar qualque
 - **Validacao de Schema:** Executar **Kubeconform** via `make app-validate` para garantir conformidade de API e esquemas Kubernetes.
 
 ### 3.3 Terraform e Cloud Azure (`infra/terraform/`)
+- Use `terraform-aws-modules` para a estrutura dos módulos e `terraform-azure` para AzureRM e o provisionamento do AKS.
 - **Modularidade:** Isolar componentes reutilizaveis em `infra/terraform/modules/` e instancia-los em `infra/terraform/live/prod/`.
 - **Pipeline de Conformidade IaC:** Garantir formatacao canonica (`terraform fmt -check`), analise estatica com **TFLint**, validacao estrutural (`terraform validate`) e auditoria de seguranca com **Tfsec** via `make app-security`.
 

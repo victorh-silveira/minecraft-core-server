@@ -121,7 +121,7 @@ Carregue as skills exclusivamente do catálogo global em `~/.gemini/config/skill
 
 - Sempre ativas — `caveman`, `handoff`, `dispatching-parallel-agents`, `subagent-driven-development`, `using-superpowers`, `writing-plans`, `executing-plans`, `ddd-hexagonal-architect` e `zero-defect-quality-gate`.
 - Desenvolvimento e verificação — `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `code-review`, `python-pro` e `pytest-skill`.
-- Infraestrutura e CI — `docker-management`, `kubernetes-deployment`, `terraform-aws-modules` e `github-actions-advanced`.
+- Infraestrutura e CI — `docker-management`, `kubernetes-deployment`, `terraform-aws-modules`, `terraform-azure` e `github-actions-advanced`.
 
 Mantenha a resposta objetiva, delegue buscas extensas e gates independentes quando aplicável e consolide o contexto antes de sessões longas. Consulte as regras do projeto para os contratos de Modrinth, RCON e Azure AKS.
 
@@ -148,7 +148,7 @@ O harness canonico e agnostico do projeto esta versionado em `.agents/` e estrut
 | **Logging e telemetria** | `docs/engineering-logging.md` | `mcs-logging.mdc`, `mcs-domain-pure.mdc` | `python-pro` + `code-review` | `engenheiro-de-software-senior` |
 | **Scripts de automacao (`app/scripts/**`)** | `docs/operations.md`, `docs/structure.md` | `mcs-scripts.mdc`, `mcs-repo-hygiene.mdc` | `docker-management` + `kubernetes-deployment` + `zero-defect-quality-gate` | `engenheiro-de-software-senior` |
 | **Docker / Dockerfile / Runtime / Bind mounts** | `docs/infra-docker.md`, `docs/structure.md` | `mcs-infra.mdc`, `mcs-senior-docker.mdc`, `mcs-runtime-data.mdc` | `docker-management` + `kubernetes-deployment` | `devops-senior` |
-| **Azure AKS / Terraform / IaC / CI-CD** | `docs/architecture.md`, `docs/azure.md`, `docs/operations.md` | `mcs-senior-cloud.mdc`, `mcs-senior-cicd.mdc`, `mcs-infra.mdc` | `docker-management` + `kubernetes-deployment` + `terraform-aws-modules` + `github-actions-advanced` | `devops-senior` |
+| **Azure AKS / Terraform / IaC / CI-CD** | `docs/architecture.md`, `docs/azure.md`, `docs/operations.md` | `mcs-senior-cloud.mdc`, `mcs-senior-cicd.mdc`, `mcs-infra.mdc` | `docker-management` + `kubernetes-deployment` + `terraform-aws-modules` + `terraform-azure` + `github-actions-advanced` | `devops-senior` |
 | **Operacao AKS & Docker / RCON / Backup** | `docs/operations.md`, `docs/azure.md`, `docs/infra-docker.md` | `mcs-senior-cloud.mdc`, `mcs-infra.mdc`, `mcs-runtime-data.mdc` | `docker-management` + `kubernetes-deployment` | `devops-senior` |
 | **Revisao de codigo / Auditoria QA** | `docs/engineering-senior-bar.md`, `docs/engineering-python.md` | `mcs-senior-posture.mdc`, `mcs-engineering.mdc`, `mcs-llm-doctrine.mdc` | `code-review` | `qa-senior` |
 | **Pre-commit / Commitlint / Hooks locais** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-engineering.mdc`, `mcs-testing.mdc`, `mcs-surface-sync.mdc` | `zero-defect-quality-gate` | `qa-senior` |
