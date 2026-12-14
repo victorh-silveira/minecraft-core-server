@@ -5,6 +5,10 @@
 pytest>=9.2.0                  # Framework de testes unitarios e de integracao
 pytest-mock>=3.17.0            # Integracao do unittest.mock como fixture no pytest
 coverage>=7.17.4               # Medicao de cobertura branch (exigencia de 100% nas camadas Python)
+radon==6.0.1                   # Analise de complexidade ciclomática e manutenibilidade
+mutmut==3.10.0                 # Teste de mutacao 100% no dominio
+build==1.6.1                   # Empacotamento wheel PEP 517
+hatchling==1.29.0              # Backend PEP 517 para build sem isolamento de rede
 
 # ---- LINT, TIPAGEM & QUALIDADE ----
 ruff>=0.17.6                   # Linter e formatador ultrarrapido (substitui flake8, isort e black)

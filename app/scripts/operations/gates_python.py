@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from gates_common import APP_ROOT, REPO_ROOT, run_tool
+from quality_checks import check_radon, check_runtime_licenses, current_time, run_mutmut_gate, verify_coverage_json
 
 
 PYPROJECT = APP_ROOT / "pyproject.toml"
@@ -61,7 +62,7 @@ def stage_structure(max_lines: int = 300) -> None:
     print(f"\n>>> Executando: Verificacao estrutural (maximo {max_lines} linhas)")
     violations: list[str] = []
     for path in [*APP_ROOT.rglob("*.py"), REPO_ROOT / "run.py"]:
-        if ".venv" in path.parts or "venv" in path.parts:
+        if ".venv" in path.parts or "venv" in path.parts or "mutants" in path.parts:
             continue
         if not path.is_file():
             continue
@@ -86,6 +87,7 @@ def stage_lint() -> None:
     """Executa Ruff, Vulture, Pylint e verificacao estrutural em modo crash-first."""
     run_tool("ruff", ["check", *LINT_TARGETS], "Ruff Check", cwd=REPO_ROOT)
     run_tool("ruff", ["format", "--check", *LINT_TARGETS], "Ruff Format", cwd=REPO_ROOT)
+    check_radon(SRC_ROOT)
     run_tool("vulture", [], "Vulture - codigo morto", cwd=APP_ROOT)
     run_tool(
         "pylint",
@@ -115,10 +117,14 @@ def stage_test(fail_under: int = 100) -> None:
         "Interrogate - cobertura de docstrings (100%)",
         cwd=REPO_ROOT,
     )
+    cov_json_path = APP_ROOT / "coverage.json"
+    if cov_json_path.exists():
+        cov_json_path.unlink()
+    started_at = current_time()
     env = os.environ.copy()
     env["COVERAGE_FILE"] = str(Path(tempfile.gettempdir()) / "mcs-coverage")
     subprocess.run(
-        [sys.executable, "-m", "coverage", "run", "-m", "pytest"],
+        [sys.executable, "-m", "coverage", "run", "--branch", "-m", "pytest"],
         check=True,
         text=True,
         cwd=APP_ROOT,
@@ -132,6 +138,15 @@ def stage_test(fail_under: int = 100) -> None:
     except subprocess.CalledProcessError as error:
         print(f"Erro durante cobertura: {error}")
         sys.exit(error.returncode)
+    subprocess.run(
+        [sys.executable, "-m", "coverage", "json", "-o", str(cov_json_path)],
+        check=True,
+        text=True,
+        cwd=APP_ROOT,
+        env=env,
+    )
+    verify_coverage_json(cov_json_path, started_at, REPO_ROOT)
+    run_mutmut_gate(APP_ROOT)
 
 
 def stage_security() -> None:
@@ -147,6 +162,7 @@ def stage_security() -> None:
         "Pip-audit - vulnerabilidades em dependencias",
         cwd=REPO_ROOT,
     )
+    check_runtime_licenses()
     gitleaks = shutil.which("gitleaks")
     if gitleaks is None:
         raise FileNotFoundError("Gitleaks obrigatório no PATH")
@@ -170,3 +186,4 @@ def stage_build() -> None:
         cwd=REPO_ROOT,
     )
     print("[OK] bytecode Python gerado.")
+    run_tool("build", ["--wheel", "--no-isolation", "--outdir", "dist"], "Build Python Wheel", cwd=APP_ROOT)

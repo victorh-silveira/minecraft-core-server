@@ -104,9 +104,8 @@ app-run: app-install
 app-setup: app-install app-pre-commit
 
 app-pre-commit: app-install
-	$(DEV_ENV) pre-commit install
-	$(DEV_ENV) pre-commit install --hook-type commit-msg
-	@chmod +x linters/git-hooks/commit-msg linters/git-hooks/commitlint-fast.sh 2>/dev/null || true
+	chmod +x linters/git-hooks/install.sh linters/git-hooks/commit-msg linters/git-hooks/commitlint-fast.sh 2>/dev/null || true
+	bash linters/git-hooks/install.sh
 
 app-pre-commit-run: app-install
 	$(DEV_ENV) pre-commit run --all-files -c .pre-commit-config.yaml

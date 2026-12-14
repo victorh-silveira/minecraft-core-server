@@ -33,7 +33,7 @@ jobs:
   commitlint:
     name: CI - Commitlint
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Obter codigo fonte
         uses: actions/checkout@v4
@@ -43,20 +43,86 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - name: Commitlint | Commits
+      - name: Commitlint | Mensagens no intervalo
         shell: bash
         env:
-          COMMIT_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-        run: make ci-commitlint
-      - name: Commitlint | Título do PR
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          COMMITLINT_CMD="npx --yes -p @commitlint/cli -p @commitlint/config-conventional commitlint --config linters/commitlint.config.mjs"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            RANGE="origin/${BASE_REF}..HEAD"
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            RANGE="${BEFORE_SHA}..${AFTER_SHA}"
+          else
+            RANGE=""
+          fi
+          if [ -n "$RANGE" ]; then
+            SHAS=$(git rev-list --reverse "$RANGE")
+          elif [ "$EVENT_NAME" = "push" ]; then
+            SHAS=$(git rev-list --reverse HEAD)
+          else
+            SHAS=$(git rev-parse HEAD)
+          fi
+          for sha in $SHAS; do
+            echo "Validando commit $sha"
+            if ! git log -n 1 --format=%B "$sha" | $COMMITLINT_CMD --verbose; then
+              echo "::error::Mensagem invalida no commit $sha"
+              exit 1
+            fi
+          done
+      - name: Commitlint | Título e Template do PR (PT-BR)
         if: github.event_name == 'pull_request'
         shell: bash
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$PR_TITLE" | make ci-commitlint COMMITLINT_PR_TITLE=1
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$PR_TITLE" | make ci-commitlint COMMITLINT_PR_TITLE=1
+          python3 linters/verificar_pr_template.py
+      - name: Cache Gitleaks
+        id: cache-gitleaks
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/bin/gitleaks
+          key: gitleaks-8.24.2-linux-x64
+      - name: Instalar Gitleaks
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          if [ "${{ steps.cache-gitleaks.outputs.cache-hit }}" != "true" ]; then
+            GITLEAKS_VERSION="8.24.2"
+            curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+            tar -xzf /tmp/gitleaks.tar.gz -C "$HOME/.local/bin" gitleaks
+            chmod +x "$HOME/.local/bin/gitleaks"
+          fi
+      - name: Gitleaks | Segredos no intervalo
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            LOG_OPTS="origin/${BASE_REF}..HEAD"
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            LOG_OPTS="${BEFORE_SHA}..${AFTER_SHA}"
+          else
+            LOG_OPTS="-n 1 HEAD"
+          fi
+          gitleaks detect --source . --verbose --redact --config .gitleaks.toml --log-opts="$LOG_OPTS"
 
   python:
     name: CI - Python
+    needs: [commitlint]
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -88,10 +154,23 @@ jobs:
             chmod +x "$HOME/.local/bin/gitleaks"
           fi
 
-      - name: Gates locais de python
-        run: make ci-python CI_PYTHON=python
+      - name: Python | Paridade
+        run: make quality-parity CI_PYTHON=python
+      - name: Python | Lint
+        run: make app-gate AREA=python STAGE=lint CI_PYTHON=python
+      - name: Python | Validate
+        run: make app-gate AREA=python STAGE=validate CI_PYTHON=python
+      - name: Python | Segurança
+        run: make app-gate AREA=python STAGE=security CI_PYTHON=python
+      - name: Python | Testes e Mutação 100%
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: make app-gate AREA=python STAGE=test CI_PYTHON=python
+      - name: Python | Build
+        run: make app-gate AREA=python STAGE=build CI_PYTHON=python
   docker:
     name: CI - Docker
+    needs: [commitlint]
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -138,6 +217,7 @@ jobs:
         run: make ci-docker CI_PYTHON=python
   kubernetes:
     name: CI - Kubernetes
+    needs: [commitlint]
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -168,6 +248,7 @@ jobs:
         run: make ci-kubernetes CI_PYTHON=python
   terraform:
     name: CI - Terraform
+    needs: [commitlint]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -224,6 +305,7 @@ jobs:
         run: make ci-terraform CI_PYTHON=python
   github:
     name: CI - Workflows
+    needs: [commitlint]
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -241,6 +323,7 @@ jobs:
         run: make ci-github CI_PYTHON=python
   scripts:
     name: CI - Scripts
+    needs: [commitlint]
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -255,6 +338,58 @@ jobs:
 
       - name: Gates locais de scripts
         run: make ci-scripts CI_PYTHON=python
+
+  sast-python:
+    name: CI - SAST (Python)
+    needs: [commitlint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Obter codigo fonte
+        uses: actions/checkout@v4
+      - name: Inicializar CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: python
+      - name: Analisar CodeQL
+        uses: github/codeql-action/analyze@v3
+
+  provenance:
+    name: CI - Proveniência
+    needs: [python, docker, kubernetes, terraform, github, scripts, sast-python]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Obter codigo fonte
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: ./.github/actions/ci/setup-python
+      - name: Gerar wheel Python
+        run: make app-gate AREA=python STAGE=build CI_PYTHON=python
+      - name: Gerar SBOM CycloneDX
+        uses: anchore/sbom-action@v0
+        with:
+          path: app/dist
+          format: cyclonedx-json
+          output-file: app/dist/sbom.cdx.json
+      - name: Atestar proveniência do artefato
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "app/dist/*.whl"
+      - name: Atestar SBOM
+        uses: actions/attest-sbom@v2
+        with:
+          subject-path: "app/dist/*.whl"
+          sbom-path: "app/dist/sbom.cdx.json"
+
   skip-cd:
     name: CI - Skip CD Check
     runs-on: ubuntu-latest
@@ -343,19 +478,13 @@ jobs:
 
   release:
     name: CI - Release
-    needs: [skip-cd, commitlint, python, docker, kubernetes, terraform, github, scripts, deploy-infra]
+    needs: [provenance, skip-cd, deploy-infra]
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       !contains(github.event.head_commit.message, '[skip-cd]') &&
       !contains(github.event.head_commit.message, '[skip cd]') &&
-      needs.commitlint.result == 'success' &&
-      needs.python.result == 'success' &&
-      needs.docker.result == 'success' &&
-      needs.kubernetes.result == 'success' &&
-      needs.terraform.result == 'success' &&
-      needs.github.result == 'success' &&
-      needs.scripts.result == 'success' &&
+      needs.provenance.result == 'success' &&
       needs.deploy-infra.result == 'success' &&
       (github.event_name != 'workflow_dispatch' || github.event.inputs.skip_cd != 'true') &&
       needs.skip-cd.outputs.run_cd == 'true'
