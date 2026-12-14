@@ -67,3 +67,9 @@ Antes de modificar arquivos sob `app/runtime/**`, `.gitignore` ou `.dockerignore
 1. `make app-lint` (verifica fronteiras estruturais e regras de higiene)
 2. `python clean_workspace.py --stage clean` (elimina temporarios preservando os `.gitkeep` de `app/runtime/`)
 3. `git status` (confirma que apenas `app/runtime/configs/server.properties`, `app/runtime/configs/server-icon.png`, `app/runtime/mods/mods-manifest.json` e os `.gitkeep` constam como rastreados)
+
+## Backup e restauração de mundos
+
+Para uma captura com Forge ativo no Compose ou no AKS, execute `save-off` e `save-all flush` pelo `rcon-cli` dentro do contêiner Forge. Capture `world/` no volume persistente e execute `save-on` assim que a captura terminar ou falhar. Mantenha as credenciais RCON fora de comandos, histórico e logs.
+
+Pare o Compose ou escale o StatefulSet `mc-server` a zero antes de restaurar `world/`. Preserve UID/GID, reinicie e acompanhe os logs. O procedimento e as diferenças de infraestrutura constam em `docs/operations.md`.

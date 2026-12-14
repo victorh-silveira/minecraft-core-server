@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Logging Semantico e Telemetria — Minecraft Core Server
 
-Contrato operacional obrigatorio para emissao de logs, telemetria estruturada e protecao de informacoes sensiveis em `app/src/**/*.py` no repositorio **Minecraft Core Server**. Toda instrumentacao de observabilidade deve garantir rastreabilidade em producao com economia de saida e isolamento de segredos, em conformidade com `AGENTS.md`, `docs/engineering-logging.md` e `.agents/skills/mcs-logging-audit`.
+Contrato operacional obrigatorio para emissao de logs, telemetria estruturada e protecao de informacoes sensiveis em `app/src/**/*.py` no repositorio **Minecraft Core Server**. Toda instrumentacao de observabilidade deve garantir rastreabilidade em producao com economia de saida e isolamento de segredos, em conformidade com `AGENTS.md`, `docs/engineering-logging.md` e as skills globais `python-pro`, `code-review`.
 
 ---
 
@@ -76,9 +76,13 @@ Rejeite imediatamente qualquer codigo em `app/src/**/*.py` que apresente:
 
 ## 5. Fontes Canonicas e Verificacao
 
-Antes de instrumentar ou revisar logs em `app/src/**/*.py`, consulte `AGENTS.md`, `docs/engineering-logging.md` e `.agents/skills/mcs-logging-audit`. Valide obrigatoriamente no **WSL Linux**:
+Antes de instrumentar ou revisar logs em `app/src/**/*.py`, consulte `AGENTS.md`, `docs/engineering-logging.md` e as skills globais `python-pro`, `code-review`. Valide obrigatoriamente no **WSL Linux**:
 
 - `make app-lint` (verifica ausencia de logging em `domain`/`application`, comentarios e regras estruturais)
 - `make app-validate` (valida tipagem estrita das chamadas `log_event` com Mypy `--strict`)
 - `make app-security` (verifica ausencia de vazamento de segredos)
 - `make app-test` (assegura **100% de cobertura branch** nos fluxos de telemetria e mascaramento)
+
+## Regressão da sincronização de mods
+
+Valide `mods.sync.started`, `mods.sync.completed` e o encerramento da CLI em `app/tests/unit/presentation/test_cli.py`. Confira mascaramento de credenciais, orçamento de eventos INFO e ausência de logs no núcleo.

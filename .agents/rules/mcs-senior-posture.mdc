@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Postura Senior de Engenharia — Minecraft Core Server
 
-Contrato operacional global aplicado continuamente (`alwaysApply: true`) a todo o repositorio **Minecraft Core Server**. Estabelece a postura de solidez tecnica, minimalismo arquitetural, tratamento explicito de falhas na borda, imutabilidade por padrao e segregacao clara entre engenharia de software e operacoes de nuvem, em conformidade com `AGENTS.md`, `docs/engineering-senior-bar.md`, `.agents/rules/mcs-hexagonal.mdc` e `.agents/skills/mcs-senior-review`.
+Contrato operacional global aplicado continuamente (`alwaysApply: true`) a todo o repositorio **Minecraft Core Server**. Estabelece a postura de solidez tecnica, minimalismo arquitetural, tratamento explicito de falhas na borda, imutabilidade por padrao e segregacao clara entre engenharia de software e operacoes de nuvem, em conformidade com `AGENTS.md`, `docs/engineering-senior-bar.md`, `.agents/rules/mcs-hexagonal.mdc` e a skill global `code-review`.
 
 ---
 
@@ -65,10 +65,14 @@ Rejeite imediatamente qualquer alteracao que apresente:
 
 ## 5. Fontes Canonicas e Protocolo de Execucao
 
-Antes de desenhar ou implementar qualquer solucao, consulte `AGENTS.md`, `docs/engineering-senior-bar.md`, `.agents/rules/mcs-hexagonal.mdc` e `.agents/skills/mcs-senior-review`. Ao concluir, execute e colete evidencias no **WSL Linux**:
+Antes de desenhar ou implementar qualquer solucao, consulte `AGENTS.md`, `docs/engineering-senior-bar.md`, `.agents/rules/mcs-hexagonal.mdc` e a skill global `code-review`. Ao concluir, execute e colete evidencias no **WSL Linux**:
 
 1. `make app-lint` (valida estilo, ausencia de comentarios, codigo morto e fronteiras hexagonais)
 2. `make app-validate` (executa Mypy `--strict` validando tipagem e estruturas imutaveis)
 3. `make app-security` (executa auditorias de seguranca)
 4. `make app-test` (garante **100% de cobertura branch** nos fluxos principais e de traducao de excecoes)
 5. `make app-build` e `python app/scripts/operations/clean_workspace.py --stage clean` antes do commit em **PT-BR**.
+
+## Parecer de revisão
+
+Use `code-review` para revisar fronteiras, cobertura, modularidade, segredos e as evidências dos gates do Make. Para mudanças no harness, verifique o espelhamento entre `AGENTS.md` e `GEMINI.md` e execute a matriz. O parecer registra impacto, cenário afetado e evidência para cada achado.

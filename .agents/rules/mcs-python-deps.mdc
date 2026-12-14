@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Gestao de Dependencias Python — Minecraft Core Server
 
-Contrato operacional obrigatorio para introducao, atualizacao, remocao ou revisao de dependencias Python em `app/requirements*.txt` e `app/pyproject.toml` no repositorio **Minecraft Core Server**. Toda alteracao no grafo de pacotes deve garantir alinhamento entre manifestos, compatibilidade com **Python 3.13+**, minimalismo tecnico e ausencia absoluta de vulnerabilidades conhecidas (CVEs), em conformidade com `AGENTS.md`, `docs/engineering-python-deps.md` e `.agents/skills/mcs-python-deps`.
+Contrato operacional obrigatorio para introducao, atualizacao, remocao ou revisao de dependencias Python em `app/requirements*.txt` e `app/pyproject.toml` no repositorio **Minecraft Core Server**. Toda alteracao no grafo de pacotes deve garantir alinhamento entre manifestos, compatibilidade com **Python 3.13+**, minimalismo tecnico e ausencia absoluta de vulnerabilidades conhecidas (CVEs), em conformidade com `AGENTS.md`, `docs/engineering-python-deps.md` e as skills globais `python-pro`, `zero-defect-quality-gate`.
 
 ---
 
@@ -61,7 +61,7 @@ Rejeite imediatamente qualquer alteracao em dependencias que apresente:
 
 ## 5. Fontes Canonicas e Protocolo de Execucao
 
-Antes de adicionar, atualizar ou remover qualquer pacote Python, consulte `AGENTS.md`, `docs/engineering-python-deps.md` e `.agents/skills/mcs-python-deps`. Execute obrigatoriamente no **WSL Linux**:
+Antes de adicionar, atualizar ou remover qualquer pacote Python, consulte `AGENTS.md`, `docs/engineering-python-deps.md` e as skills globais `python-pro`, `zero-defect-quality-gate`. Execute obrigatoriamente no **WSL Linux**:
 
 1. Atualize em conjunto `app/pyproject.toml` e o respectivo arquivo `app/requirements.txt` ou `app/requirements-dev.txt`, mantendo restricoes semanticas compativeis com **Python 3.13+** e zero comentarios.
 2. `make app-install` (valida instalacao das dependencias no ambiente virtual WSL)
@@ -69,3 +69,7 @@ Antes de adicionar, atualizar ou remover qualquer pacote Python, consulte `AGENT
 4. `make app-security` (executa `pip-audit` confirmando zero CVEs ativas)
 5. `make app-test` (garante **100% de cobertura branch** apos atualizacao de pacotes)
 6. Sincronize `docs/engineering-python-deps.md` e `AGENTS.md` se houver mudanca na politica de dependencias e finalize com commit em **PT-BR** dentro do enum do `commitlint`.
+
+## Sincronização do ambiente
+
+Mantenha as mesmas especificações em `app/pyproject.toml` e no arquivo `requirements` correspondente. Use `make app-install` no WSL e confirme que `ensure-dev-env.sh` detectou a alteração pelo hash SHA-256. Rode `make app-security` para verificar o `pip-audit` antes de finalizar.

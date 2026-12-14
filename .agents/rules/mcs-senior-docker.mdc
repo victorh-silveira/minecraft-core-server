@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Barra Senior de Docker — Minecraft Core Server
 
-Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de arquivos Docker (`infra/docker/**` e `**/Dockerfile*`) no repositorio **Minecraft Core Server**. Todo o ciclo de vida das imagens e contêineres deve atender aos mais altos padroes de seguranca, determinismo, eficiencia de camadas e integridade de sinais e volumes, em conformidade com `AGENTS.md`, `docs/infra-docker.md`, `.agents/rules/mcs-infra.mdc`, `.agents/rules/mcs-runtime-data.mdc` e `.agents/skills/mcs-infra-stack`.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de arquivos Docker (`infra/docker/**` e `**/Dockerfile*`) no repositorio **Minecraft Core Server**. Todo o ciclo de vida das imagens e contêineres deve atender aos mais altos padroes de seguranca, determinismo, eficiencia de camadas e integridade de sinais e volumes, em conformidade com `AGENTS.md`, `docs/infra-docker.md`, `.agents/rules/mcs-infra.mdc`, `.agents/rules/mcs-runtime-data.mdc` e as skills globais `docker-management`, `kubernetes-deployment`.
 
 ---
 
@@ -68,9 +68,13 @@ Rejeite imediatamente qualquer alteracao em `infra/docker/**` ou `**/Dockerfile*
 
 ## 5. Fontes Canonicas e Protocolo de Execucao
 
-Antes de criar ou alterar arquivos em `infra/docker/**` ou `**/Dockerfile*`, consulte `AGENTS.md`, `docs/infra-docker.md`, `.agents/rules/mcs-infra.mdc`, `.agents/rules/mcs-runtime-data.mdc` e `.agents/skills/mcs-infra-stack`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
+Antes de criar ou alterar arquivos em `infra/docker/**` ou `**/Dockerfile*`, consulte `AGENTS.md`, `docs/infra-docker.md`, `.agents/rules/mcs-infra.mdc`, `.agents/rules/mcs-runtime-data.mdc` e as skills globais `docker-management`, `kubernetes-deployment`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
 
 1. `make app-lint` (executa **Hadolint** e validacoes estruturais)
 2. `make app-validate` (valida configuracoes e schemas)
 3. `make app-security` (executa **Trivy** confirmando zero misconfigurations bloqueantes e auditoria de seguranca)
-4. Sincronize `docs/infra-docker.md` e `AGENTS.md` conforme `mcs-surface-sync` e finalize com commit em **PT-BR** dentro do enum do `commitlint` (incluindo `[skip-cd]` no cabecalho quando aplicavel).
+4. Sincronize `docs/infra-docker.md` e `AGENTS.md` conforme `mcs-surface-sync.mdc` e finalize com commit em **PT-BR** dentro do enum do `commitlint` (incluindo `[skip-cd]` no cabecalho quando aplicavel).
+
+## Validação da stack local
+
+Prepare `infra/docker/.env` a partir de `.env.example`, com `FORGE_VERSION=66.0.6` e `SERVER_PORT=25565`. Execute `make docker-up`, verifique a inicialização em `make docker-logs` e valide com `make docker-smoke`. Preserve UID/GID e o isolamento dos bind mounts. Espelhe novos parâmetros do Compose em `infra/kubernetes/base/configmap.yaml` e valide com Kubeconform.

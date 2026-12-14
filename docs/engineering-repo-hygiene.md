@@ -28,4 +28,4 @@ Remover apenas o que estiver **morto com evidencia**. Nao confundir limpeza com 
 3. Atualizar docs/matriz se a superficie sumiu.
 4. `make app-lint` + `make app-test`.
 
-Skill: `mcs-repo-hygiene`.
+Skill global: `zero-defect-quality-gate`.

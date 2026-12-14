@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Barra Senior de Cloud Azure e Kubernetes — Minecraft Core Server
 
-Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de manifestos Kubernetes em `infra/kubernetes/**` e codigo Terraform em `infra/terraform/**` no repositorio **Minecraft Core Server**. Toda definicao de nuvem e orquestracao produtiva deve priorizar resiliencia operacional, eficiencia de custo, autenticacao federada sem segredos estaticos e modularidade verificavel, em conformidade com `AGENTS.md`, `docs/azure.md`, `docs/operations.md`, `.agents/rules/mcs-infra.mdc` e `.agents/skills/mcs-senior-cloud-ops`.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de manifestos Kubernetes em `infra/kubernetes/**` e codigo Terraform em `infra/terraform/**` no repositorio **Minecraft Core Server**. Toda definicao de nuvem e orquestracao produtiva deve priorizar resiliencia operacional, eficiencia de custo, autenticacao federada sem segredos estaticos e modularidade verificavel, em conformidade com `AGENTS.md`, `docs/azure.md`, `docs/operations.md`, `.agents/rules/mcs-infra.mdc` e as skills globais `docker-management`, `kubernetes-deployment`, `terraform-aws-modules`, `terraform-azure`, `github-actions-advanced`.
 
 ---
 
@@ -73,9 +73,15 @@ Rejeite imediatamente qualquer alteracao em `infra/kubernetes/**` ou `infra/terr
 
 ## 5. Fontes Canonicas e Protocolo de Execucao
 
-Antes de criar ou modificar artefatos em `infra/kubernetes/**` ou `infra/terraform/**`, consulte `AGENTS.md`, `docs/azure.md`, `docs/operations.md`, `.agents/rules/mcs-infra.mdc` e `.agents/skills/mcs-senior-cloud-ops`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
+Antes de criar ou modificar artefatos em `infra/kubernetes/**` ou `infra/terraform/**`, consulte `AGENTS.md`, `docs/azure.md`, `docs/operations.md`, `.agents/rules/mcs-infra.mdc` e as skills globais `docker-management`, `kubernetes-deployment`, `terraform-aws-modules`, `terraform-azure`, `github-actions-advanced`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
 
 1. `terraform fmt -check`, `terraform validate`, **TFLint** e `terraform test` em `infra/terraform/` (quando houver alteracao em arquivos `.tf`).
 2. `make app-validate` (executa **Kubeconform** e validacoes de schema).
 3. `make app-security` (executa **Tfsec**, **Trivy** e auditorias de seguranca).
-4. Sincronize `docs/azure.md`, `docs/operations.md` e `AGENTS.md` conforme `mcs-surface-sync` e finalize com commit em **PT-BR** dentro do enum do `commitlint` (incluindo `[skip-cd]` no cabecalho quando aplicavel).
+4. Sincronize `docs/azure.md`, `docs/operations.md` e `AGENTS.md` conforme `mcs-surface-sync.mdc` e finalize com commit em **PT-BR** dentro do enum do `commitlint` (incluindo `[skip-cd]` no cabecalho quando aplicavel).
+
+## Verificação de infraestrutura e acesso operacional
+
+Renderize `infra/kubernetes/overlays/prod` com Kustomize e valide com `kubeconform -strict -summary`. Inicialize o TFLint com `linters/.tflint.hcl` e valide `infra/terraform/live/prod`, além de executar `terraform test` nos módulos. Avalie as configurações Docker e Kubernetes com Trivy e Terraform com Tfsec. Corrija achados de severidade alta ou crítica.
+
+Use autenticação federada OIDC/Entra ID para acesso operacional ao AKS. Diante de falhas de inicialização, inspecione os últimos 200 registros do contêiner Forge antes de reiniciar. Registre mudanças no LoadBalancer `mc-server-game` e nas annotations em `infra/kubernetes/` e valide com Kubeconform.

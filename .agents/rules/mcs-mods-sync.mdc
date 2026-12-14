@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Sincronizacao de Mods — Minecraft Core Server
 
-Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de logica, manifestos ou artefatos em `app/src/**/mod*/**/*.py` e `app/runtime/mods/**` no repositorio **Minecraft Core Server**. A resolucao e sincronizacao de mods Forge e governada pelo manifesto declarativo em `app/runtime/mods/mods-manifest.json`, assegurando unicidade de identificadores, integridade criptografica SHA-256, nomenclatura canonica em disco e bloqueio de binarios no controle de versao, em conformidade com `AGENTS.md`, `docs/configuration.md` e `.agents/skills/mcs-mods-sync`.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de logica, manifestos ou artefatos em `app/src/**/mod*/**/*.py` e `app/runtime/mods/**` no repositorio **Minecraft Core Server**. A resolucao e sincronizacao de mods Forge e governada pelo manifesto declarativo em `app/runtime/mods/mods-manifest.json`, assegurando unicidade de identificadores, integridade criptografica SHA-256, nomenclatura canonica em disco e bloqueio de binarios no controle de versao, em conformidade com `AGENTS.md`, `docs/configuration.md` e as skills globais `ddd-hexagonal-architect`, `python-pro`.
 
 ---
 
@@ -65,9 +65,13 @@ Rejeite imediatamente qualquer implementacao ou commit que apresente:
 
 ## 5. Fontes Canonicas e Protocolo de Execucao
 
-Antes de modificar regras de mods, adaptadores Modrinth ou `app/runtime/mods/mods-manifest.json`, consulte `AGENTS.md`, `docs/configuration.md`, `.agents/rules/mcs-domain-pure.mdc`, `.agents/rules/mcs-logging.mdc` e `.agents/skills/mcs-mods-sync`. Execute obrigatoriamente no **WSL Linux**:
+Antes de modificar regras de mods, adaptadores Modrinth ou `app/runtime/mods/mods-manifest.json`, consulte `AGENTS.md`, `docs/configuration.md`, `.agents/rules/mcs-domain-pure.mdc`, `.agents/rules/mcs-logging.mdc` e as skills globais `ddd-hexagonal-architect`, `python-pro`. Execute obrigatoriamente no **WSL Linux**:
 
 1. `make app-lint` (valida fronteiras de importacao, ausencia de comentarios e regras estruturais)
 2. `make app-validate` (executa Mypy `--strict` e validacoes de schema)
 3. `make app-security` (verifica segredos e seguranca de dependencias/artefatos)
 4. `make app-test` (garante **100% de cobertura branch** nos cenarios de manifesto valido, `mod_id` duplicado, nome canonico `{mod_id}-{version}.jar` e falha/descarte por divergencia SHA-256)
+
+## Validação operacional
+
+Antes de executar `python run.py sync-mods`, valide o manifesto com `python app/scripts/operations/clean_workspace.py --area python --stage lint`. Verifique que o `LocalJarStore` valida SHA-256 quando informado e descarta o artefato com digest divergente. Use os eventos de início, conclusão e encerramento da CLI como evidência. Confirme que nenhum `*.jar` entrou no stage do Git.

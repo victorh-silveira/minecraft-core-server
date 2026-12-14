@@ -25,7 +25,7 @@ Confira o manifesto de mods em app/runtime/ e mantenha mundos, configurações e
 - [DevOps-Senior · Kubernetes e Kustomize](.agents/agents/devops-kubernetes-senior.md) — Revisa mudanças operacionais em Kubernetes e Kustomize.
 - [DevOps-Senior · Terraform](.agents/agents/devops-terraform-senior.md) — Revisa mudanças operacionais em Terraform.
 
-Aplique a [regra de engenharia](.agents/rules/engenharia-senior.mdc) e a [skill de validação por camada](.agents/skills/validacao-por-camada/SKILL.md). Use o [prompt-modelo](prompt-model.md) para descrever a tarefa.
+Aplique a [regra de engenharia](.agents/rules/engenharia-senior.mdc) e as skills globais de verificação por camada. Use o [prompt-modelo](prompt-model.md) para descrever a tarefa.
 
 
 ## 1. Identidade, Autoridade e Principios
@@ -54,7 +54,7 @@ Nenhuma entrega pode ser considerada concluida se violar qualquer uma das regras
 | **Protecao de Segredos e Binarios** | Nunca commitar arquivos `.env`, credenciais, tokens de API, segredos estaticos (`ARM_CLIENT_SECRET`) ou arquivos binarios `*.jar` de mods. |
 | **Contrato de Commits** | Mensagens de commit exclusivamente em **PT-BR** com escopos pertencentes ao enum definido em `linters/commitlint.config.mjs` e corpo com linhas de ate **100 caracteres**. |
 | **Ambiente de Execucao** | Todos os comandos e scripts devem rodar exclusivamente em **WSL Linux** (nunca CMD ou PowerShell nativo). |
-| **Sincronizacao de Superficie** | Qualquer mudanca arquitetural, operacional ou de contrato exige atualizacao sincronizada em `AGENTS.md`, `.agents/`, `docs/` e `docs/agent-coverage.md` (`mcs-surface-sync`). |
+| **Sincronizacao de Superficie** | Qualquer mudanca arquitetural, operacional ou de contrato exige atualizacao sincronizada em `AGENTS.md`, `.agents/`, `docs/` e `docs/agent-coverage.md` (`mcs-surface-sync.mdc`). |
 
 ---
 
@@ -115,35 +115,46 @@ Nenhuma entrega pode ser considerada concluida se violar qualquer uma das regras
 
 ---
 
+## Skills Globais e Economia de Tokens
+
+Carregue as skills exclusivamente do catálogo global em `~/.gemini/config/skills/` ou `~/.codex/skills/`.
+
+- Sempre ativas — `caveman`, `handoff`, `dispatching-parallel-agents`, `subagent-driven-development`, `using-superpowers`, `writing-plans`, `executing-plans`, `ddd-hexagonal-architect` e `zero-defect-quality-gate`.
+- Desenvolvimento e verificação — `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `code-review`, `python-pro` e `pytest-skill`.
+- Infraestrutura e CI — `docker-management`, `kubernetes-deployment`, `terraform-aws-modules`, `terraform-azure` e `github-actions-advanced`.
+
+Mantenha a resposta objetiva, delegue buscas extensas e gates independentes quando aplicável e consolide o contexto antes de sessões longas. Consulte as regras do projeto para os contratos de Modrinth, RCON e Azure AKS.
+
+---
+
 ## 6. Harness de Agentes (`.agents/`) e Roteamento de Contexto
 
 O harness canonico e agnostico do projeto esta versionado em `.agents/` e estruturado em:
 
 - **Regras (`.agents/rules/` — 18 essenciais):** `mcs-domain-pure.mdc`, `mcs-engineering.mdc`, `mcs-hexagonal.mdc`, `mcs-infra.mdc`, `mcs-llm-doctrine.mdc`, `mcs-logging.mdc`, `mcs-mods-sync.mdc`, `mcs-python-deps.mdc`, `mcs-repo-hygiene.mdc`, `mcs-runtime-data.mdc`, `mcs-scripts.mdc`, `mcs-senior-cicd.mdc`, `mcs-senior-cloud.mdc`, `mcs-senior-docker.mdc`, `mcs-senior-posture.mdc`, `mcs-senior-python.mdc`, `mcs-surface-sync.mdc`, `mcs-testing.mdc`.
-- **Habilidades (`.agents/skills/` — 12 essenciais):** `mcs-hexagonal-tdd`, `mcs-infra-stack`, `mcs-logging-audit`, `mcs-mods-sync`, `mcs-ops-runbook`, `mcs-precommit`, `mcs-python-deps`, `mcs-repo-hygiene`, `mcs-senior-cloud-ops`, `mcs-senior-review`, `mcs-senior-software`, `mcs-surface-sync`.
 - **Subagentes Especialistas (`.agents/agents/` — 14 canonicos):** `arquiteto-de-software-senior`, `engenheiro-de-software-senior`, `python-senior`, `devops-senior`, `devops-azure-senior`, `devops-docker-compose-senior`, `devops-github-actions-senior`, `devops-kubernetes-senior`, `devops-terraform-senior`, `ci-cd-senior`, `observabilidade-senior`, `logging-senior`, `qa-senior`, `testes-senior`.
 - **Servidores MCP (`.agents/mcp.json` — 2 configurados):** `filesystem` (restrito a raiz `.`) e `context7` (consulta documental sem exposicao de segredos).
 - **Referencias Complementares:** Matriz de cobertura em [`docs/agent-coverage.md`](docs/agent-coverage.md) e contrato arquitetural em [`prompt-model.md`](prompt-model.md).
 
 ### Matriz de Roteamento por Tarefa
 
-| Tipo de Tarefa | Documentacao Primaria | Regras (`.agents/rules/`) | Habilidades (`.agents/skills/`) | Subagente Recomendado |
+| Tipo de Tarefa | Documentacao Primaria | Regras (`.agents/rules/`) | Skills globais | Subagente Recomendado |
 | :--- | :--- | :--- | :--- | :--- |
-| **Doutrina LLM / Governanca de Agentes** | `docs/llm-engineering-doctrine.md`, `prompt-model.md` | `mcs-llm-doctrine.mdc`, `mcs-engineering.mdc` | `mcs-surface-sync` | `qa-senior` |
-| **Nova feature Python / Dominio / TDD** | `docs/arquitetura.md`, `docs/structure.md` | `mcs-hexagonal.mdc`, `mcs-domain-pure.mdc`, `mcs-testing.mdc` | `mcs-hexagonal-tdd` | `engenheiro-de-software-senior` |
-| **Design avancado / Refatoracao Python 3.13+** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-senior-python.mdc`, `mcs-senior-posture.mdc` | `mcs-senior-software`, `mcs-hexagonal-tdd` | `engenheiro-de-software-senior` |
-| **Testes automatizados / Cobertura branch** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-testing.mdc`, `mcs-senior-python.mdc` | `mcs-hexagonal-tdd`, `mcs-precommit` | `engenheiro-de-software-senior` |
-| **Sincronizacao de mods / Resolvers / Manifesto** | `docs/arquitetura.md`, `docs/configuration.md` | `mcs-mods-sync.mdc`, `mcs-runtime-data.mdc` | `mcs-mods-sync` | `engenheiro-de-software-senior` |
-| **Logging e telemetria** | `docs/engineering-logging.md` | `mcs-logging.mdc`, `mcs-domain-pure.mdc` | `mcs-logging-audit` | `engenheiro-de-software-senior` |
-| **Scripts de automacao (`app/scripts/**`)** | `docs/operations.md`, `docs/structure.md` | `mcs-scripts.mdc`, `mcs-repo-hygiene.mdc` | `mcs-ops-runbook`, `mcs-repo-hygiene` | `engenheiro-de-software-senior` |
-| **Docker / Dockerfile / Runtime / Bind mounts** | `docs/infra-docker.md`, `docs/structure.md` | `mcs-infra.mdc`, `mcs-senior-docker.mdc`, `mcs-runtime-data.mdc` | `mcs-infra-stack` | `devops-senior` |
-| **Azure AKS / Terraform / IaC / CI-CD** | `docs/architecture.md`, `docs/azure.md`, `docs/operations.md` | `mcs-senior-cloud.mdc`, `mcs-senior-cicd.mdc`, `mcs-infra.mdc` | `devops-senior` | `mcs-senior-cloud-ops` |
-| **Operacao AKS & Docker / RCON / Backup** | `docs/operations.md`, `docs/azure.md`, `docs/infra-docker.md` | `mcs-senior-cloud.mdc`, `mcs-infra.mdc`, `mcs-runtime-data.mdc` | `mcs-ops-runbook` | `devops-senior` |
-| **Revisao de codigo / Auditoria QA** | `docs/engineering-senior-bar.md`, `docs/engineering-python.md` | `mcs-senior-posture.mdc`, `mcs-engineering.mdc`, `mcs-llm-doctrine.mdc` | `mcs-senior-review` | `qa-senior` |
-| **Pre-commit / Commitlint / Hooks locais** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-engineering.mdc`, `mcs-testing.mdc`, `mcs-surface-sync.mdc` | `mcs-precommit` | `qa-senior` |
-| **Dependencias Python (`pyproject.toml` / `requirements`)** | `docs/engineering-python-deps.md` | `mcs-python-deps.mdc` | `mcs-python-deps` | `engenheiro-de-software-senior` |
-| **Limpeza e remocao de codigo morto (`Vulture`)** | `docs/engineering-repo-hygiene.md` | `mcs-repo-hygiene.mdc` | `mcs-repo-hygiene` | `engenheiro-de-software-senior` |
-| **Fechamento de tarefa e sincronizacao** | `docs/engineering-surface-sync.md`, `docs/agent-coverage.md` | `mcs-surface-sync.mdc` | `mcs-surface-sync` | `qa-senior` |
+| **Doutrina LLM / Governanca de Agentes** | `docs/llm-engineering-doctrine.md`, `prompt-model.md` | `mcs-llm-doctrine.mdc`, `mcs-engineering.mdc` | `verification-before-completion` | `qa-senior` |
+| **Nova feature Python / Dominio / TDD** | `docs/arquitetura.md`, `docs/structure.md` | `mcs-hexagonal.mdc`, `mcs-domain-pure.mdc`, `mcs-testing.mdc` | `ddd-hexagonal-architect` + `test-driven-development` + `pytest-skill` | `engenheiro-de-software-senior` |
+| **Design avancado / Refatoracao Python 3.13+** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-senior-python.mdc`, `mcs-senior-posture.mdc` | `ddd-hexagonal-architect` + `python-pro` + `test-driven-development` + `pytest-skill` | `engenheiro-de-software-senior` |
+| **Testes automatizados / Cobertura branch** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-testing.mdc`, `mcs-senior-python.mdc` | `ddd-hexagonal-architect` + `test-driven-development` + `pytest-skill` + `zero-defect-quality-gate` | `engenheiro-de-software-senior` |
+| **Sincronizacao de mods / Resolvers / Manifesto** | `docs/arquitetura.md`, `docs/configuration.md` | `mcs-mods-sync.mdc`, `mcs-runtime-data.mdc` | `ddd-hexagonal-architect` + `python-pro` | `engenheiro-de-software-senior` |
+| **Logging e telemetria** | `docs/engineering-logging.md` | `mcs-logging.mdc`, `mcs-domain-pure.mdc` | `python-pro` + `code-review` | `engenheiro-de-software-senior` |
+| **Scripts de automacao (`app/scripts/**`)** | `docs/operations.md`, `docs/structure.md` | `mcs-scripts.mdc`, `mcs-repo-hygiene.mdc` | `docker-management` + `kubernetes-deployment` + `zero-defect-quality-gate` | `engenheiro-de-software-senior` |
+| **Docker / Dockerfile / Runtime / Bind mounts** | `docs/infra-docker.md`, `docs/structure.md` | `mcs-infra.mdc`, `mcs-senior-docker.mdc`, `mcs-runtime-data.mdc` | `docker-management` + `kubernetes-deployment` | `devops-senior` |
+| **Azure AKS / Terraform / IaC / CI-CD** | `docs/architecture.md`, `docs/azure.md`, `docs/operations.md` | `mcs-senior-cloud.mdc`, `mcs-senior-cicd.mdc`, `mcs-infra.mdc` | `docker-management` + `kubernetes-deployment` + `terraform-aws-modules` + `terraform-azure` + `github-actions-advanced` | `devops-senior` |
+| **Operacao AKS & Docker / RCON / Backup** | `docs/operations.md`, `docs/azure.md`, `docs/infra-docker.md` | `mcs-senior-cloud.mdc`, `mcs-infra.mdc`, `mcs-runtime-data.mdc` | `docker-management` + `kubernetes-deployment` | `devops-senior` |
+| **Revisao de codigo / Auditoria QA** | `docs/engineering-senior-bar.md`, `docs/engineering-python.md` | `mcs-senior-posture.mdc`, `mcs-engineering.mdc`, `mcs-llm-doctrine.mdc` | `code-review` | `qa-senior` |
+| **Pre-commit / Commitlint / Hooks locais** | `docs/engineering-python.md`, `docs/engineering-senior-bar.md` | `mcs-engineering.mdc`, `mcs-testing.mdc`, `mcs-surface-sync.mdc` | `zero-defect-quality-gate` | `qa-senior` |
+| **Dependencias Python (`pyproject.toml` / `requirements`)** | `docs/engineering-python-deps.md` | `mcs-python-deps.mdc` | `python-pro` + `zero-defect-quality-gate` | `engenheiro-de-software-senior` |
+| **Limpeza e remocao de codigo morto (`Vulture`)** | `docs/engineering-repo-hygiene.md` | `mcs-repo-hygiene.mdc` | `zero-defect-quality-gate` | `engenheiro-de-software-senior` |
+| **Fechamento de tarefa e sincronizacao** | `docs/engineering-surface-sync.md`, `docs/agent-coverage.md` | `mcs-surface-sync.mdc` | `verification-before-completion` | `qa-senior` |
 
 ---
 
@@ -151,8 +162,8 @@ O harness canonico e agnostico do projeto esta versionado em `.agents/` e estrut
 
 Ao receber qualquer tarefa de codigo, configuracao, testes ou infraestrutura, execute obrigatoriamente na ordem:
 
-1. **Diagnostico e Roteamento:** Identifique o tipo de tarefa na Matriz de Roteamento e leia o documento canonico em `docs/`, as regras em `.agents/rules/` e as habilidades em `.agents/skills/`.
+1. **Diagnostico e Roteamento:** Identifique o tipo de tarefa na Matriz de Roteamento e leia o documento canonico em `docs/`, as regras em `.agents/rules/` e carregue apenas as skills globais pertinentes.
 2. **Design Hexagonal:** Respeite o isolamento de `domain` e `application`, mantenha o composition root exclusivamente em `app/src/presentation/cli/main.py`, segregue dados sob `app/runtime/` e garanta o teto de **300 linhas** por arquivo Python.
 3. **Implementacao Limpa:** Escreva codigo Python 3.13+ com tipagem estrita (`Mypy --strict`), **zero comentarios**, **zero emojis**, sem chamadas de log em `domain`/`application` e sem expor `.env`, credenciais ou binarios `*.jar`.
 4. **Validacao e Coleta de Evidencias:** Execute via **WSL Linux** os gates aplicaveis (`make app-lint`, `make app-validate`, `make app-security`, `make app-test` com **100% de cobertura branch**, `make app-build` e `app/scripts/operations/clean_workspace.py`), coletando evidencias objetivas antes de encerrar.
-5. **Sincronizacao e Commit:** Atualize `docs/`, `AGENTS.md`, `.agents/` e `docs/agent-coverage.md` conforme `mcs-surface-sync`, valide com `.venv/bin/pytest app/tests/unit/infrastructure/test_agent_coverage_matrix.py` e finalize com Conventional Commit em **PT-BR** (`tipo(escopo): descricao concisa`, corpo com linhas ate **100 caracteres**) usando escopo valido em `linters/commitlint.config.mjs`.
+5. **Sincronizacao e Commit:** Atualize `docs/`, `AGENTS.md`, `GEMINI.md`, `.agents/` e `docs/agent-coverage.md` conforme `mcs-surface-sync.mdc`, valide com `.venv/bin/pytest app/tests/unit/infrastructure/test_agent_coverage_matrix.py` e finalize com Conventional Commit em **PT-BR** (`tipo(escopo): descricao concisa`, corpo com linhas ate **100 caracteres**) usando escopo valido em `linters/commitlint.config.mjs`.

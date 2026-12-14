@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Barra Senior de CI/CD — Minecraft Core Server
 
-Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de workflows, actions e automacoes de integracao e entrega continua em `.github/**` no repositorio **Minecraft Core Server**. As esteiras em `.github/workflows/` devem espelhar fielmente os portoes locais do `Makefile` e do orquestrador `clean_workspace.py`, operar com cache deterministico, aplicar `[skip-cd]` com seguranca e eliminar qualquer credencial estatica, em conformidade com `AGENTS.md`, `docs/operations.md`, `docs/azure.md` e `.agents/skills/mcs-senior-cloud-ops`.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de workflows, actions e automacoes de integracao e entrega continua em `.github/**` no repositorio **Minecraft Core Server**. As esteiras em `.github/workflows/` devem espelhar fielmente os portoes locais do `Makefile` e do orquestrador `clean_workspace.py`, operar com cache deterministico, aplicar `[skip-cd]` com seguranca e eliminar qualquer credencial estatica, em conformidade com `AGENTS.md`, `docs/operations.md`, `docs/azure.md` e as skills globais `docker-management`, `kubernetes-deployment`, `terraform-aws-modules`, `terraform-azure`, `github-actions-advanced`.
 
 ---
 
@@ -71,9 +71,9 @@ Rejeite imediatamente qualquer alteracao em `.github/**` que apresente:
 
 ## 5. Fontes Canonicas e Protocolo de Execucao
 
-Antes de criar ou modificar workflows em `.github/workflows/`, consulte `AGENTS.md`, `docs/operations.md`, `docs/azure.md`, `.agents/rules/mcs-senior-cloud.mdc` e `.agents/skills/mcs-senior-cloud-ops`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
+Antes de criar ou modificar workflows em `.github/workflows/`, consulte `AGENTS.md`, `docs/operations.md`, `docs/azure.md`, `.agents/rules/mcs-senior-cloud.mdc` e as skills globais `docker-management`, `kubernetes-deployment`, `terraform-aws-modules`, `terraform-azure`, `github-actions-advanced`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
 
 1. **Actionlint** sobre todos os workflows alterados em `.github/workflows/`.
 2. `make app-lint` e `make app-validate` (verifica estrutura, schemas e conformidade).
 3. `make app-security` (executa Gitleaks, Trivy, Tfsec, Bandit e Pip-audit).
-4. Sincronize `docs/operations.md` e `AGENTS.md` conforme `mcs-surface-sync` e finalize com commit em **PT-BR** (incluindo `[skip-cd]` no cabecalho quando aplicavel).
+4. Sincronize `docs/operations.md` e `AGENTS.md` conforme `mcs-surface-sync.mdc` e finalize com commit em **PT-BR** (incluindo `[skip-cd]` no cabecalho quando aplicavel).
