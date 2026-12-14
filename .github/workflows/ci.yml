@@ -201,7 +201,7 @@ jobs:
           fi
 
       - name: Instalar Trivy
-        uses: aquasecurity/setup-trivy@v0.2.6
+        uses: aquasecurity/setup-trivy@v0.3.1
         with:
           version: v0.74.0
 
@@ -240,7 +240,7 @@ jobs:
           yaml: "true"
 
       - name: Instalar Trivy
-        uses: aquasecurity/setup-trivy@v0.2.6
+        uses: aquasecurity/setup-trivy@v0.3.1
         with:
           version: v0.74.0
 
