@@ -1,5 +1,7 @@
 """Testes de integracao do transporte HTTP com o resolvedor Modrinth."""
 
+from urllib.parse import urlparse
+
 from domain.entities.mod_entry import ModEntry
 from infrastructure.adapters.http_client import RequestsHttpClient
 from infrastructure.adapters.modrinth_resolver import ModrinthResolver
@@ -58,4 +60,6 @@ def test_modrinth_http_mock_transport() -> None:
     assert artifact.url.endswith("example-mod.jar")
     assert artifact.sha256.value == SHA_API
     assert transport.urls
-    assert "api.modrinth.com" in transport.urls[0]
+    parsed_url = urlparse(transport.urls[0])
+    assert parsed_url.scheme == "https"
+    assert parsed_url.hostname == "api.modrinth.com"
