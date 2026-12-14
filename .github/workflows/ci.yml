@@ -379,33 +379,27 @@ jobs:
       - name: Build | Scripts
         run: make app-gate AREA=scripts STAGE=build CI_PYTHON=python
 
-  sast:
-    name: CI - SAST (${{ matrix.label }})
+  sast-python:
+    name: CI - SAST (Python)
     needs: [commitlint]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
       security-events: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - label: Python
-            language: python
     steps:
       - name: Obter código fonte
         uses: actions/checkout@v4
-      - name: Inicializar CodeQL (${{ matrix.label }})
+      - name: Inicializar CodeQL (Python)
         uses: github/codeql-action/init@v4
         with:
-          languages: ${{ matrix.language }}
-      - name: Analisar CodeQL (${{ matrix.label }})
+          languages: python
+      - name: Analisar CodeQL (Python)
         uses: github/codeql-action/analyze@v4
 
   provenance:
     name: CI - Proveniência
-    needs: [python, docker, kubernetes, terraform, github, scripts, sast]
+    needs: [python, docker, kubernetes, terraform, github, scripts, sast-python]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -654,7 +648,7 @@ jobs:
 
   pipeline-summary:
     name: CI - Resumo
-    needs: [commitlint, python, docker, kubernetes, terraform, github, scripts, sast, provenance, deploy-infra, release, deploy-app, post-deploy]
+    needs: [commitlint, python, docker, kubernetes, terraform, github, scripts, provenance, deploy-infra, release, deploy-app, post-deploy]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
