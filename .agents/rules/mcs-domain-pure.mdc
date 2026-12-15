@@ -64,7 +64,7 @@ Rejeite imediatamente qualquer codigo em `app/src/domain/**/*.py` que apresente:
 
 ## 5. Fontes Canonicas e Verificacao
 
-Antes de criar ou alterar arquivos em `app/src/domain/`, consulte `AGENTS.md`, `docs/arquitetura.md`, `.agents/rules/mcs-hexagonal.mdc` e as skills globais `ddd-hexagonal-architect`, `test-driven-development`, `pytest-skill`. Valide obrigatoriamente no **WSL Linux**:
+Antes de criar ou alterar arquivos em `app/src/domain/`, consulte `AGENTS.md`, `docs/arquitetura.md`, `.agents/rules/mcs-hexagonal.mdc` e as skills globais `domain-driven-design`, `test-driven-development`, `pytest-skill`. Valide obrigatoriamente no **WSL Linux**:
 
 - `make app-lint` (Ruff, Vulture, Pylint e verificacoes de fronteiras de importacao)
 - `make app-validate` (Mypy `--strict`)

@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Padroes de Testes e TDD — Minecraft Core Server
 
-Contrato operacional obrigatorio para criacao, alteracao e revisao de testes automatizados em `app/tests/**/*.py` no repositorio **Minecraft Core Server**. Toda alteracao de funcionalidade ou correcao de defeito deve ser conduzida pelo ciclo de **Desenvolvimento Orientado a Testes (TDD)**, respeitando a piramide hexagonal de testes, o isolamento absoluto de ambiente e a meta inegociavel de **100% de cobertura branch** sob `make app-test`, em conformidade com `AGENTS.md`, `docs/arquitetura.md`, `docs/engineering-senior-bar.md` e as skills globais `ddd-hexagonal-architect`, `test-driven-development`, `pytest-skill`.
+Contrato operacional obrigatorio para criacao, alteracao e revisao de testes automatizados em `app/tests/**/*.py` no repositorio **Minecraft Core Server**. Toda alteracao de funcionalidade ou correcao de defeito deve ser conduzida pelo ciclo de **Desenvolvimento Orientado a Testes (TDD)**, respeitando a piramide hexagonal de testes, o isolamento absoluto de ambiente e a meta inegociavel de **100% de cobertura branch** sob `make app-test`, em conformidade com `AGENTS.md`, `docs/arquitetura.md`, `docs/engineering-senior-bar.md` e as skills globais `domain-driven-design`, `test-driven-development`, `pytest-skill`.
 
 ---
 
@@ -79,7 +79,7 @@ Rejeite imediatamente qualquer arquivo ou alteracao em `app/tests/**/*.py` que a
 
 ## 6. Fontes Canonicas e Protocolo de Execucao
 
-Antes de criar ou alterar suites em `app/tests/**/*.py`, consulte `AGENTS.md`, `docs/arquitetura.md`, `docs/engineering-senior-bar.md`, `.agents/rules/mcs-senior-python.mdc` e as skills globais `ddd-hexagonal-architect`, `test-driven-development`, `pytest-skill`. Execute obrigatoriamente no **WSL Linux**:
+Antes de criar ou alterar suites em `app/tests/**/*.py`, consulte `AGENTS.md`, `docs/arquitetura.md`, `docs/engineering-senior-bar.md`, `.agents/rules/mcs-senior-python.mdc` e as skills globais `domain-driven-design`, `test-driven-development`, `pytest-skill`. Execute obrigatoriamente no **WSL Linux**:
 
 1. `make app-lint` (valida Ruff, Pylint, Vulture, limite de 300 linhas e ausencia de comentarios)
 2. `make app-validate` (executa `Mypy` com `strict = true` confirmando tipagem `-> None` e ausencia de alertas)

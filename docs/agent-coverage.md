@@ -11,19 +11,19 @@ As regras locais são versionadas no harness em [`.agents/`](../.agents/). A se�
 |---|---|---|---|
 | Engenharia por camada | [Contrato do projeto](../AGENTS.md) | `engenharia-senior.mdc` | `verification-before-completion` + `test-driven-development` + `systematic-debugging` |
 | Doutrina LLM | [llm-engineering-doctrine.md](llm-engineering-doctrine.md) | `mcs-llm-doctrine.mdc` | `verification-before-completion` |
-| Engenharia / QA | [engineering-python.md](engineering-python.md) | `mcs-engineering.mdc` + `mcs-testing.mdc` | `zero-defect-quality-gate` |
-| Hexagonal / Dominio | [arquitetura.md](arquitetura.md) + [structure.md](structure.md) | `mcs-hexagonal.mdc` + `mcs-domain-pure.mdc` | `ddd-hexagonal-architect` + `test-driven-development` + `pytest-skill` |
-| Testes / TDD | [engineering-python.md](engineering-python.md) | `mcs-testing.mdc` | `ddd-hexagonal-architect` + `test-driven-development` + `pytest-skill` + `zero-defect-quality-gate` |
+| Engenharia / QA | [engineering-python.md](engineering-python.md) | `mcs-engineering.mdc` + `mcs-testing.mdc` | `verification-before-completion` |
+| Hexagonal / Dominio | [arquitetura.md](arquitetura.md) + [structure.md](structure.md) | `mcs-hexagonal.mdc` + `mcs-domain-pure.mdc` | `domain-driven-design` + `test-driven-development` + `pytest-skill` |
+| Testes / TDD | [engineering-python.md](engineering-python.md) | `mcs-testing.mdc` | `domain-driven-design` + `test-driven-development` + `pytest-skill` + `verification-before-completion` |
 | Logging Semantico | [engineering-logging.md](engineering-logging.md) | `mcs-logging.mdc` | `python-pro` + `code-review` |
-| Sincronizacao de Mods | [arquitetura.md](arquitetura.md) + [configuration.md](configuration.md) | `mcs-mods-sync.mdc` | `ddd-hexagonal-architect` + `python-pro` |
-| Runtime / Dados Forge | [structure.md](structure.md) + [infra-docker.md](infra-docker.md) | `mcs-runtime-data.mdc` | `docker-management` + `kubernetes-deployment` |
-| Infra Docker / AKS | [infra-docker.md](infra-docker.md) + [architecture.md](architecture.md) + [azure.md](azure.md) | `mcs-infra.mdc` | `docker-management` + `kubernetes-deployment` |
-| Scripts e Operacoes | [operations.md](operations.md) + [structure.md](structure.md) | `mcs-scripts.mdc` | `docker-management` + `kubernetes-deployment` |
-| Dependencias Python | [engineering-python-deps.md](engineering-python-deps.md) | `mcs-python-deps.mdc` | `python-pro` + `zero-defect-quality-gate` |
-| Higiene de Repositorio | [engineering-repo-hygiene.md](engineering-repo-hygiene.md) | `mcs-repo-hygiene.mdc` | `zero-defect-quality-gate` |
+| Sincronizacao de Mods | [arquitetura.md](arquitetura.md) + [configuration.md](configuration.md) | `mcs-mods-sync.mdc` | `domain-driven-design` + `python-pro` |
+| Runtime / Dados Forge | [structure.md](structure.md) + [infra-docker.md](infra-docker.md) | `mcs-runtime-data.mdc` | `docker-management` + `kubernetes-skill` |
+| Infra Docker / AKS | [infra-docker.md](infra-docker.md) + [architecture.md](architecture.md) + [azure.md](azure.md) | `mcs-infra.mdc` | `docker-management` + `kubernetes-skill` |
+| Scripts e Operacoes | [operations.md](operations.md) + [structure.md](structure.md) | `mcs-scripts.mdc` | `docker-management` + `kubernetes-skill` |
+| Dependencias Python | [engineering-python-deps.md](engineering-python-deps.md) | `mcs-python-deps.mdc` | `python-pro` + `verification-before-completion` |
+| Higiene de Repositorio | [engineering-repo-hygiene.md](engineering-repo-hygiene.md) | `mcs-repo-hygiene.mdc` | `verification-before-completion` |
 | Fechamento e Superficie | [engineering-surface-sync.md](engineering-surface-sync.md) | `mcs-surface-sync.mdc` | `verification-before-completion` |
 | Contrato e Scaffold | [prompt-model.md](../prompt-model.md) | `mcs-engineering.mdc` | `verification-before-completion` |
-| Barra Senior (SW + Cloud Ops) | [engineering-senior-bar.md](engineering-senior-bar.md) | `mcs-senior-posture.mdc` + `mcs-senior-python.mdc` + `mcs-senior-docker.mdc` + `mcs-senior-cloud.mdc` + `mcs-senior-cicd.mdc` | `ddd-hexagonal-architect` + `python-pro` + `docker-management` + `kubernetes-deployment` + `terraform-aws-modules` + `terraform-azure` + `github-actions-advanced` + `code-review` |
+| Barra Senior (SW + Cloud Ops) | [engineering-senior-bar.md](engineering-senior-bar.md) | `mcs-senior-posture.mdc` + `mcs-senior-python.mdc` + `mcs-senior-docker.mdc` + `mcs-senior-cloud.mdc` + `mcs-senior-cicd.mdc` | `domain-driven-design` + `python-pro` + `docker-management` + `kubernetes-skill` + `terraform-skill` + `terraform-azure` + `github-actions` + `code-review` |
 
 ## 2. Mapeamento de Diretorios DDD ↔ Superficie
 

@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Barra Senior de Docker — Minecraft Core Server
 
-Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de arquivos Docker (`infra/docker/**` e `**/Dockerfile*`) no repositorio **Minecraft Core Server**. Todo o ciclo de vida das imagens e contêineres deve atender aos mais altos padroes de seguranca, determinismo, eficiencia de camadas e integridade de sinais e volumes, em conformidade com `AGENTS.md`, `docs/infra-docker.md`, `.agents/rules/mcs-infra.mdc`, `.agents/rules/mcs-runtime-data.mdc` e as skills globais `docker-management`, `kubernetes-deployment`.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de arquivos Docker (`infra/docker/**` e `**/Dockerfile*`) no repositorio **Minecraft Core Server**. Todo o ciclo de vida das imagens e contêineres deve atender aos mais altos padroes de seguranca, determinismo, eficiencia de camadas e integridade de sinais e volumes, em conformidade com `AGENTS.md`, `docs/infra-docker.md`, `.agents/rules/mcs-infra.mdc`, `.agents/rules/mcs-runtime-data.mdc` e as skills globais `docker-management`, `kubernetes-skill`.
 
 ---
 
@@ -68,7 +68,7 @@ Rejeite imediatamente qualquer alteracao em `infra/docker/**` ou `**/Dockerfile*
 
 ## 5. Fontes Canonicas e Protocolo de Execucao
 
-Antes de criar ou alterar arquivos em `infra/docker/**` ou `**/Dockerfile*`, consulte `AGENTS.md`, `docs/infra-docker.md`, `.agents/rules/mcs-infra.mdc`, `.agents/rules/mcs-runtime-data.mdc` e as skills globais `docker-management`, `kubernetes-deployment`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
+Antes de criar ou alterar arquivos em `infra/docker/**` ou `**/Dockerfile*`, consulte `AGENTS.md`, `docs/infra-docker.md`, `.agents/rules/mcs-infra.mdc`, `.agents/rules/mcs-runtime-data.mdc` e as skills globais `docker-management`, `kubernetes-skill`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
 
 1. `make app-lint` (executa **Hadolint** e validacoes estruturais)
 2. `make app-validate` (valida configuracoes e schemas)

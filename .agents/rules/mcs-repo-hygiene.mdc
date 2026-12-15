@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Higiene e Prevencao de Codigo Morto — Minecraft Core Server
 
-Contrato operacional global aplicado continuamente (`alwaysApply: true`) ao repositorio **Minecraft Core Server**. Garante que o controle de versao e o workspace local no **WSL Linux** permaneçam enxutos, deterministicos e livres de codigo morto, modulos ociosos ou residuos efemeros de execucoes anteriores, em conformidade com `AGENTS.md`, `docs/engineering-repo-hygiene.md` e a skill global `zero-defect-quality-gate`.
+Contrato operacional global aplicado continuamente (`alwaysApply: true`) ao repositorio **Minecraft Core Server**. Garante que o controle de versao e o workspace local no **WSL Linux** permaneçam enxutos, deterministicos e livres de codigo morto, modulos ociosos ou residuos efemeros de execucoes anteriores, em conformidade com `AGENTS.md`, `docs/engineering-repo-hygiene.md` e a skill global `verification-before-completion`.
 
 ---
 
@@ -59,7 +59,7 @@ Rejeite imediatamente qualquer alteracao ou encerramento de tarefa que apresente
 
 ## 5. Fontes Canonicas e Protocolo de Execucao
 
-Antes de concluir qualquer tarefa no repositorio, consulte `AGENTS.md`, `docs/engineering-repo-hygiene.md` e a skill global `zero-defect-quality-gate`, e execute obrigatoriamente no **WSL Linux**:
+Antes de concluir qualquer tarefa no repositorio, consulte `AGENTS.md`, `docs/engineering-repo-hygiene.md` e a skill global `verification-before-completion`, e execute obrigatoriamente no **WSL Linux**:
 
 1. `make app-lint` (valida ausencia de codigo morto via **Vulture** em `app/src`, `app/scripts/operations` e `run.py`).
 2. `python clean_workspace.py --stage clean` (remove `_tmp*`, `.coverage`, `*.pyc`, `__pycache__` e `.pytest_cache`, preservando `.gitkeep` em `app/runtime/`).

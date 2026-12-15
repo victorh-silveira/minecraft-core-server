@@ -80,7 +80,7 @@ Rejeite imediatamente qualquer codigo que apresente:
 
 ## 6. Fontes Canonicas e Verificacao
 
-Antes de modificar arquivos em `app/src/**/*.py`, consulte `AGENTS.md`, `docs/arquitetura.md`, `.agents/rules/mcs-domain-pure.mdc` e as skills globais `ddd-hexagonal-architect`, `test-driven-development`, `pytest-skill`. Execute obrigatoriamente no **WSL Linux**:
+Antes de modificar arquivos em `app/src/**/*.py`, consulte `AGENTS.md`, `docs/arquitetura.md`, `.agents/rules/mcs-domain-pure.mdc` e as skills globais `domain-driven-design`, `test-driven-development`, `pytest-skill`. Execute obrigatoriamente no **WSL Linux**:
 
 - `make app-lint` (executa `gates_python.py`, Ruff, Vulture e Pylint verificando fronteiras de importacao e limite de 300 linhas)
 - `make app-validate` (executa Mypy `--strict` em todas as fontes Python)

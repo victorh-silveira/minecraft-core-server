@@ -49,7 +49,7 @@ Nenhuma alteracao em `infra/**` pode ser considerada concluida se violar qualque
 - **Validacao de Schema:** Executar **Kubeconform** via `make app-validate` para garantir conformidade de API e esquemas Kubernetes.
 
 ### 3.3 Terraform e Cloud Azure (`infra/terraform/`)
-- Use `terraform-aws-modules` para a estrutura dos módulos e `terraform-azure` para AzureRM e o provisionamento do AKS.
+- Use `terraform-skill` para a estrutura dos módulos e `terraform-azure` para AzureRM e o provisionamento do AKS.
 - **Modularidade:** Isolar componentes reutilizaveis em `infra/terraform/modules/` e instancia-los em `infra/terraform/live/prod/`.
 - **Pipeline de Conformidade IaC:** Garantir formatacao canonica (`terraform fmt -check`), analise estatica com **TFLint**, validacao estrutural (`terraform validate`) e auditoria de seguranca com **Tfsec** via `make app-security`.
 
@@ -70,7 +70,7 @@ Rejeite imediatamente qualquer alteracao em `infra/**` que apresente:
 
 ## 5. Fontes Canonicas e Protocolo de Execucao
 
-Antes de alterar qualquer arquivo em `infra/**`, consulte `AGENTS.md`, `docs/infra-docker.md`, `docs/operations.md`, `docs/azure.md` e as skills globais `docker-management`, `kubernetes-deployment`. Ao concluir qualquer mudanca, execute e colete evidencias no **WSL Linux**:
+Antes de alterar qualquer arquivo em `infra/**`, consulte `AGENTS.md`, `docs/infra-docker.md`, `docs/operations.md`, `docs/azure.md` e as skills globais `docker-management`, `kubernetes-skill`. Ao concluir qualquer mudanca, execute e colete evidencias no **WSL Linux**:
 
 1. `make app-lint` (Hadolint e verificacoes estruturais)
 2. `make app-validate` (Kubeconform e validacoes de schema)

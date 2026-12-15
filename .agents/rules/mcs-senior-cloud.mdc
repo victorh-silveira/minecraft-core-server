@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Barra Senior de Cloud Azure e Kubernetes — Minecraft Core Server
 
-Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de manifestos Kubernetes em `infra/kubernetes/**` e codigo Terraform em `infra/terraform/**` no repositorio **Minecraft Core Server**. Toda definicao de nuvem e orquestracao produtiva deve priorizar resiliencia operacional, eficiencia de custo, autenticacao federada sem segredos estaticos e modularidade verificavel, em conformidade com `AGENTS.md`, `docs/azure.md`, `docs/operations.md`, `.agents/rules/mcs-infra.mdc` e as skills globais `docker-management`, `kubernetes-deployment`, `terraform-aws-modules`, `terraform-azure`, `github-actions-advanced`.
+Contrato operacional obrigatorio para qualquer criacao, alteracao ou revisao de manifestos Kubernetes em `infra/kubernetes/**` e codigo Terraform em `infra/terraform/**` no repositorio **Minecraft Core Server**. Toda definicao de nuvem e orquestracao produtiva deve priorizar resiliencia operacional, eficiencia de custo, autenticacao federada sem segredos estaticos e modularidade verificavel, em conformidade com `AGENTS.md`, `docs/azure.md`, `docs/operations.md`, `.agents/rules/mcs-infra.mdc` e as skills globais `docker-management`, `kubernetes-skill`, `terraform-skill`, `terraform-azure`, `github-actions`.
 
 ---
 
@@ -73,7 +73,7 @@ Rejeite imediatamente qualquer alteracao em `infra/kubernetes/**` ou `infra/terr
 
 ## 5. Fontes Canonicas e Protocolo de Execucao
 
-Antes de criar ou modificar artefatos em `infra/kubernetes/**` ou `infra/terraform/**`, consulte `AGENTS.md`, `docs/azure.md`, `docs/operations.md`, `.agents/rules/mcs-infra.mdc` e as skills globais `docker-management`, `kubernetes-deployment`, `terraform-aws-modules`, `terraform-azure`, `github-actions-advanced`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
+Antes de criar ou modificar artefatos em `infra/kubernetes/**` ou `infra/terraform/**`, consulte `AGENTS.md`, `docs/azure.md`, `docs/operations.md`, `.agents/rules/mcs-infra.mdc` e as skills globais `docker-management`, `kubernetes-skill`, `terraform-skill`, `terraform-azure`, `github-actions`. Ao concluir qualquer alteracao, execute e colete evidencias no **WSL Linux**:
 
 1. `terraform fmt -check`, `terraform validate`, **TFLint** e `terraform test` em `infra/terraform/` (quando houver alteracao em arquivos `.tf`).
 2. `make app-validate` (executa **Kubeconform** e validacoes de schema).
