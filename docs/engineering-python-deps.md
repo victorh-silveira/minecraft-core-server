@@ -25,4 +25,4 @@ SSOT de dependencias deste monorepo.
 3. Rodar `make app-security`.
 4. Se o fluxo do agente mudar, alinhar a regra `mcs-python-deps.mdc`.
 
-Skills globais: `python-pro` e `zero-defect-quality-gate`.
+Skills globais: `python-pro` e `verification-before-completion`.
