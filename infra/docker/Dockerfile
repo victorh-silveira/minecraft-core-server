@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS security-builder
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS security-builder
 
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 
@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     git clone --filter=blob:none https://github.com/itzg/rcon-cli.git . \
     && git checkout --detach ffe5ac4eab6b0956f743683e4d7e8df380893006 \
-    && go mod edit -require=golang.org/x/text@v0.40.0 \
+    && go mod edit -require=golang.org/x/text@v0.41.0 \
     && go mod tidy \
     && CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build -trimpath -ldflags="-s -w" -o /out/rcon-cli .
 
@@ -25,9 +25,27 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     git clone --filter=blob:none https://github.com/itzg/mc-monitor.git . \
     && git checkout --detach e4c239b12b6546166ce4a5eb08543c350dc63f4b \
-    && go mod edit -require=google.golang.org/grpc@v1.83.2 \
+    && go mod edit -require=google.golang.org/grpc@v1.83.2 -require=golang.org/x/net@v0.64.0 \
     && go mod tidy \
     && CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build -trimpath -ldflags="-s -w" -o /out/mc-monitor .
+
+WORKDIR /build/mc-server-runner
+
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    git clone --filter=blob:none https://github.com/itzg/mc-server-runner.git . \
+    && git checkout --detach 446f7983c7b0c089f634c77316f02430e220aa7c \
+    && go mod tidy \
+    && CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build -trimpath -ldflags="-s -w" -o /out/mc-server-runner .
+
+WORKDIR /build/easy-add
+
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    git clone --filter=blob:none https://github.com/itzg/easy-add.git . \
+    && git checkout --detach 54fea60304167fdc2590acf738c31d303f309922 \
+    && go mod tidy \
+    && CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build -trimpath -ldflags="-s -w" -o /out/easy-add .
 
 RUN mkdir -p /out/jars \
     && fetch_jar() { \
@@ -74,16 +92,25 @@ USER 0
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
+        apt=2.8.4ubuntu0.1 \
         dbus=1.14.10-4ubuntu4.2 \
-        libdbus-1-3=1.14.10-4ubuntu4.2 \
+        libapt-pkg6.0t64=2.8.4ubuntu0.1 \
+        libbrotli1=1.1.0-2ubuntu0.1 \
         libc-bin=2.39-0ubuntu8.13 \
         libc6=2.39-0ubuntu8.13 \
+        libdbus-1-3=1.14.10-4ubuntu4.2 \
+        libssl3t64=3.0.13-0ubuntu3.18 \
         locales=2.39-0ubuntu8.13 \
+        login=1:4.13+dfsg1-4ubuntu3.4 \
+        openssl=3.0.13-0ubuntu3.18 \
+        passwd=1:4.13+dfsg1-4ubuntu3.4 \
     && rm -rf /var/lib/apt/lists/* \
     && rm -f /usr/local/bin/gosu /usr/local/bin/restify
 
 COPY --from=security-builder --chmod=0755 /out/rcon-cli /usr/local/bin/rcon-cli
 COPY --from=security-builder --chmod=0755 /out/mc-monitor /usr/local/bin/mc-monitor
+COPY --from=security-builder --chmod=0755 /out/mc-server-runner /usr/local/bin/mc-server-runner
+COPY --from=security-builder --chmod=0755 /out/easy-add /usr/bin/easy-add
 COPY --from=security-builder --chmod=0644 /out/jars/ /usr/share/mc-image-helper-1.70.1/lib/
 
 USER 1000
